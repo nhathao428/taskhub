@@ -4,6 +4,7 @@ import com.example.taskmanagement.security.JwtAuthenticationFilter;
 import com.example.taskmanagement.security.JwtTokenProvider;
 import com.example.taskmanagement.security.RestAuthenticationEntryPoint;
 import com.example.taskmanagement.service.UserService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -89,6 +90,10 @@ public class SecurityConfig {
             // sai semantics REST (401 = re-auth, 403 = đã auth nhưng cấm).
             .exceptionHandling(ex -> ex.authenticationEntryPoint(authEntryPoint))
             .authorizeHttpRequests(auth -> {
+                // Lượt chuyển tiếp nội bộ sang /error (khi có sendError) không mang JWT. Không mở
+                // thì mọi lỗi 403/404/400 bị biến thành 401 -> frontend tưởng hết phiên và tự đăng
+                // xuất người dùng. Chỉ áp dụng cho lượt ERROR; request gốc vẫn đi qua đủ rule bên dưới.
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                 auth.requestMatchers("/api/auth/**", "/api/v2/auth/**", "/api/version").permitAll();
                 // Swagger paths chỉ permitAll khi SWAGGER_ENABLED=true. Khi disabled,
                 // rơi vào .anyRequest().authenticated() → 401 thay vì 500 (Springdoc
