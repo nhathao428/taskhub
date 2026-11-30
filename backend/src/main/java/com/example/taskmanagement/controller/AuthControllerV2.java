@@ -2,7 +2,6 @@ package com.example.taskmanagement.controller;
 
 import com.example.taskmanagement.dto.ApiResponse;
 import com.example.taskmanagement.dto.AuthResponse;
-import com.example.taskmanagement.dto.ForgotPasswordRequest;
 import com.example.taskmanagement.dto.LoginRequest;
 import com.example.taskmanagement.dto.RegisterRequestV2;
 import com.example.taskmanagement.service.UserService;
@@ -39,9 +38,7 @@ public class AuthControllerV2 {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response));
     }
 
-    @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse<String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        userService.forgotPassword(request.getEmail());
-        return ResponseEntity.ok(ApiResponse.ok("Mật khẩu của bạn đã được đặt lại thành Reset@123"));
-    }
+    // Không còn /forgot-password ở v2: endpoint cũ đặt mật khẩu của bất kỳ ai về một giá trị
+    // cố định mà không cần xác thực (lỗ hổng chiếm tài khoản). Luồng quên mật khẩu duy nhất là
+    // OTP qua email: /api/auth/forgot-password + /api/auth/reset-password (PasswordResetService).
 }
