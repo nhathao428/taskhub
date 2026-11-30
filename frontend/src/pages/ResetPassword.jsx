@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { MdLock, MdWorkspaces, MdLockReset, MdArrowBack } from 'react-icons/md'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { MdLock, MdEmail, MdPin, MdWorkspaces, MdLockReset, MdArrowBack } from 'react-icons/md'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../context/LanguageContext'
 import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -10,10 +10,16 @@ import { WorkspaceIllustration } from '../components/Illustrations'
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]).{8,100}$/
 
 export default function ResetPassword() {
-  const [searchParams] = useSearchParams()
-  const token = searchParams.get('token') || ''
+  // Nhận email (+ OTP ở chế độ dev) từ bước "Quên mật khẩu" qua router state.
+  const { state } = useLocation()
+  const notice = state?.message || ''
 
-  const [form, setForm] = useState({ password: '', confirm: '' })
+  const [form, setForm] = useState({
+    email: state?.email || '',
+    otp: state?.otp || '',
+    password: '',
+    confirm: '',
+  })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,8 +34,8 @@ export default function ResetPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!token) {
-      setError(t('Liên kết đặt lại không hợp lệ hoặc thiếu mã. Vui lòng yêu cầu lại.'))
+    if (!/^\d{6}$/.test(form.otp.trim())) {
+      setError(t('Mã OTP phải gồm đúng 6 chữ số.'))
       return
     }
     if (form.password !== form.confirm) {
@@ -42,7 +48,7 @@ export default function ResetPassword() {
     }
     setLoading(true)
     try {
-      await resetPassword(token, form.password)
+      await resetPassword(form.email.trim(), form.otp.trim(), form.password)
       setSuccess(t('Đặt lại mật khẩu thành công! Đang chuyển đến trang đăng nhập...'))
       setTimeout(() => navigate('/login'), 1800)
     } catch (err) {
@@ -57,8 +63,10 @@ export default function ResetPassword() {
   }
 
   const fields = [
-    { name: 'password', label: 'Mật khẩu mới', type: 'password' },
-    { name: 'confirm', label: 'Xác nhận mật khẩu', type: 'password' },
+    { name: 'email', label: 'Email', type: 'email', icon: MdEmail },
+    { name: 'otp', label: 'Mã OTP (6 số)', type: 'text', icon: MdPin },
+    { name: 'password', label: 'Mật khẩu mới', type: 'password', icon: MdLock },
+    { name: 'confirm', label: 'Xác nhận mật khẩu', type: 'password', icon: MdLock },
   ]
 
   return (
@@ -92,7 +100,7 @@ export default function ResetPassword() {
               <MdWorkspaces className="text-white text-2xl" />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('Đặt lại mật khẩu')}</h1>
-            <p className="text-slate-500 text-sm mt-1.5">{t('Chọn mật khẩu mới cho tài khoản của bạn.')}</p>
+            <p className="text-slate-500 text-sm mt-1.5">{t('Nhập mã OTP đã gửi tới email và chọn mật khẩu mới.')}</p>
           </div>
 
           {error && (
@@ -106,17 +114,17 @@ export default function ResetPassword() {
             </div>
           )}
 
-          {!token && !success && (
-            <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
-              {t('Thiếu mã đặt lại. Vui lòng mở liên kết từ bước "Quên mật khẩu" hoặc yêu cầu lại.')}
+          {notice && !error && !success && (
+            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-sm">
+              {notice}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {fields.map(({ name, label, type }) => (
+            {fields.map(({ name, label, type, icon: Icon }) => (
               <div key={name}>
                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-1.5">
-                  <MdLock className="text-brand-600" />
+                  <Icon className="text-brand-600" />
                   {t(label)}
                 </label>
                 <input
@@ -125,6 +133,9 @@ export default function ResetPassword() {
                   value={form[name]}
                   onChange={handleChange}
                   required
+                  {...(name === 'otp'
+                    ? { inputMode: 'numeric', maxLength: 6, autoComplete: 'one-time-code' }
+                    : {})}
                   className="w-full px-4 py-3 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-sm transition-all"
                 />
                 {name === 'password' && (
@@ -154,7 +165,12 @@ export default function ResetPassword() {
             </button>
           </form>
 
-          <p className="text-center text-sm text-slate-500 mt-6">
+          <p className="text-center text-sm text-slate-500 mt-4">
+            <Link to="/forgot-password" className="text-brand-600 hover:text-brand-700 hover:underline font-semibold transition-colors">
+              {t('Chưa nhận được mã? Gửi lại')}
+            </Link>
+          </p>
+          <p className="text-center text-sm text-slate-500 mt-3">
             <Link to="/login" className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 hover:underline font-semibold transition-colors">
               <MdArrowBack /> {t('Quay lại đăng nhập')}
             </Link>
