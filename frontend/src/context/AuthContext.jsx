@@ -52,16 +52,16 @@ export function AuthProvider({ children }) {
     return response.data
   }
 
-  // Bước 1 quên mật khẩu: gửi email để backend phát token đặt lại.
-  // Response luôn generic (anti-enumeration); ở dev kèm resetToken/resetLink vì chưa có email.
+  // Bước 1 quên mật khẩu: backend gửi mã OTP 6 số qua email.
+  // Response luôn generic (anti-enumeration); chỉ khi bật PWD_RESET_EXPOSE_TOKEN (dev) mới kèm `otp`.
   const forgotPassword = async (email) => {
     const response = await api.post('/api/auth/forgot-password', { email })
     return response.data.data
   }
 
-  // Bước 2: đặt mật khẩu mới bằng token nhận ở bước 1.
-  const resetPassword = async (token, newPassword) => {
-    const response = await api.post('/api/auth/reset-password', { token, newPassword })
+  // Bước 2: đặt mật khẩu mới bằng email + mã OTP nhận ở bước 1.
+  const resetPassword = async (email, otp, newPassword) => {
+    const response = await api.post('/api/auth/reset-password', { email, otp, newPassword })
     return response.data
   }
 

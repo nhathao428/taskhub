@@ -68,6 +68,16 @@ export const en = {
   'Đặt lại mật khẩu thành công! Đang chuyển đến trang đăng nhập...':
     'Password reset successful! Redirecting to the login page...',
   'Đặt lại mật khẩu thất bại. Vui lòng thử lại.': 'Password reset failed. Please try again.',
+  'Nhập email của bạn để nhận mã OTP đặt lại mật khẩu.':
+    'Enter your email to receive a password reset code (OTP).',
+  'Nếu email tồn tại, chúng tôi đã gửi mã OTP 6 số tới hộp thư.':
+    'If the email exists, we have sent a 6-digit code to your inbox.',
+  'Gửi mã OTP': 'Send code',
+  'Nhập mã OTP đã gửi tới email và chọn mật khẩu mới.':
+    'Enter the code sent to your email and choose a new password.',
+  'Mã OTP (6 số)': 'Code (6 digits)',
+  'Mã OTP phải gồm đúng 6 chữ số.': 'The code must be exactly 6 digits.',
+  'Chưa nhận được mã? Gửi lại': "Didn't get a code? Send again",
   'Đang đặt lại...': 'Resetting...',
 
   // --- Dashboard ---
