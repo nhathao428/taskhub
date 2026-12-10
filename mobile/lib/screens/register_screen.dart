@@ -153,7 +153,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 if (v == null || v.trim().isEmpty) {
                                   return context.trOnce('Vui lòng nhập email');
                                 }
-                                if (!v.contains('@')) {
+                                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) {
                                   return context.trOnce('Email không hợp lệ');
                                 }
                                 return null;

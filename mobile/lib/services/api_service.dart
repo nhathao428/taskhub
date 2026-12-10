@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +33,10 @@ class ApiService {
 
   // ─── HTTP helpers ────────────────────────────────────────────────────────────
 
+  /// Client chung: có timeout và đổi lỗi mạng thành thông báo dễ hiểu,
+  /// không lộ chi tiết kỹ thuật (địa chỉ server, errno...) ra UI.
+  static final http.Client _http = _SafeClient();
+
   static Future<Map<String, String>> _authHeaders() async {
     final token = await getToken();
     return {
@@ -41,7 +46,13 @@ class ApiService {
   }
 
   static dynamic _unwrap(http.Response response) {
-    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    dynamic body;
+    try {
+      body = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      throw ApiException('Máy chủ phản hồi không hợp lệ (mã ${response.statusCode})',
+          response.statusCode);
+    }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (body is Map<String, dynamic>) {
         return body['data'] ?? body;
@@ -57,7 +68,7 @@ class ApiService {
   // ─── Auth ────────────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>> login(String email, String password) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/auth/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
@@ -68,7 +79,7 @@ class ApiService {
   static Future<Map<String, dynamic>> register(
       String username, String email, String password) async {
     // v2: yêu cầu mật khẩu có chữ + số + ký tự đặc biệt (validate phía client trong register_screen.dart).
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/v2/auth/register'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'username': username, 'email': email, 'password': password}),
@@ -79,7 +90,7 @@ class ApiService {
   // ─── Employees ───────────────────────────────────────────────────────────────
 
   static Future<List<Employee>> getEmployees() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/employees'),
       headers: await _authHeaders(),
     );
@@ -88,7 +99,7 @@ class ApiService {
   }
 
   static Future<Employee> createEmployee(Map<String, dynamic> body) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/employees'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -98,7 +109,7 @@ class ApiService {
 
   /// Returns the Employee profile of the currently authenticated user.
   static Future<Employee> getMyProfile() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/employees/me'),
       headers: await _authHeaders(),
     );
@@ -108,7 +119,7 @@ class ApiService {
   // ─── Projects ────────────────────────────────────────────────────────────────
 
   static Future<List<Project>> getProjects() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/projects'),
       headers: await _authHeaders(),
     );
@@ -117,7 +128,7 @@ class ApiService {
   }
 
   static Future<Project> createProject(Map<String, dynamic> body) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/projects'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -128,7 +139,7 @@ class ApiService {
   // ─── Tasks ───────────────────────────────────────────────────────────────────
 
   static Future<List<Task>> getTasks() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/tasks'),
       headers: await _authHeaders(),
     );
@@ -138,7 +149,7 @@ class ApiService {
 
   /// Returns tasks assigned to the currently authenticated employee.
   static Future<List<Task>> getMyTasks() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/tasks/me'),
       headers: await _authHeaders(),
     );
@@ -147,7 +158,7 @@ class ApiService {
   }
 
   static Future<Task> createTask(Map<String, dynamic> body) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/tasks'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -157,7 +168,7 @@ class ApiService {
 
   /// Manager-level: full task update (PUT).
   static Future<Task> updateTask(int taskId, Map<String, dynamic> body) async {
-    final response = await http.put(
+    final response = await _http.put(
       Uri.parse('$_baseUrl/api/tasks/$taskId'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -167,7 +178,7 @@ class ApiService {
 
   /// Self-service: update status of a task assigned to the current employee (PATCH).
   static Future<Task> updateMyTaskStatus(int taskId, String status) async {
-    final response = await http.patch(
+    final response = await _http.patch(
       Uri.parse('$_baseUrl/api/tasks/$taskId/status'),
       headers: await _authHeaders(),
       body: jsonEncode({'status': status}),
@@ -178,7 +189,7 @@ class ApiService {
   // ─── Attendance ──────────────────────────────────────────────────────────────
 
   static Future<List<Attendance>> getAttendance() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/attendance'),
       headers: await _authHeaders(),
     );
@@ -188,7 +199,7 @@ class ApiService {
 
   /// Returns attendance history for the currently authenticated employee.
   static Future<List<Attendance>> getMyAttendance() async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/attendance/me'),
       headers: await _authHeaders(),
     );
@@ -206,7 +217,7 @@ class ApiService {
     if (latitude != null) body['latitude'] = latitude;
     if (longitude != null) body['longitude'] = longitude;
     if (isMocked != null) body['isMocked'] = isMocked;
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/attendance/me/checkin'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -224,7 +235,7 @@ class ApiService {
     if (latitude != null) body['latitude'] = latitude;
     if (longitude != null) body['longitude'] = longitude;
     if (isMocked != null) body['isMocked'] = isMocked;
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/attendance/me/checkout'),
       headers: await _authHeaders(),
       body: jsonEncode(body),
@@ -234,7 +245,7 @@ class ApiService {
 
   /// Lấy danh sách văn phòng (offices) – cần để hiển thị bản đồ & geofence.
   static Future<List<OfficeLocation>> getOfficeLocations({bool activeOnly = true}) async {
-    final response = await http.get(
+    final response = await _http.get(
       Uri.parse('$_baseUrl/api/office-locations?activeOnly=$activeOnly'),
       headers: await _authHeaders(),
     );
@@ -244,7 +255,7 @@ class ApiService {
 
   /// Manager-level: check in for an arbitrary employee.
   static Future<Attendance> checkIn(int employeeId) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/attendance/checkin'),
       headers: await _authHeaders(),
       body: jsonEncode({'employeeId': employeeId}),
@@ -254,7 +265,7 @@ class ApiService {
 
   /// Manager-level: close a specific attendance record.
   static Future<Attendance> checkOut(int attendanceId) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/attendance/checkout'),
       headers: await _authHeaders(),
       body: jsonEncode({'attendanceId': attendanceId}),
@@ -268,7 +279,7 @@ class ApiService {
     required String taskTitle,
     String? taskDescription,
   }) async {
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_baseUrl/api/suggestions/recommend'),
       headers: await _authHeaders(),
       body: jsonEncode({
@@ -291,4 +302,20 @@ class ApiException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class _SafeClient extends http.BaseClient {
+  static const _timeout = Duration(seconds: 15);
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    try {
+      return await _inner.send(request).timeout(_timeout);
+    } on TimeoutException {
+      throw ApiException('Máy chủ không phản hồi, vui lòng thử lại sau', 0);
+    } on http.ClientException {
+      throw ApiException('Không kết nối được máy chủ, kiểm tra mạng và thử lại', 0);
+    }
+  }
 }
