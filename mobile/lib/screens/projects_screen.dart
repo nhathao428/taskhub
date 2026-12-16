@@ -123,6 +123,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       ),
       floatingActionButton: widget.canManage
           ? FloatingActionButton.extended(
+              // Các màn này cùng sống trong IndexedStack của Dashboard, nên FAB
+              // phải có heroTag riêng, nếu không mọi lần push route sẽ ném
+              // "multiple heroes share the same tag".
+              heroTag: 'fab-projects',
               onPressed: _showAddDialog,
               icon: const Icon(Icons.add_rounded),
               label: Text(context.tr('Thêm')),

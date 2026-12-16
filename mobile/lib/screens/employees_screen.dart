@@ -119,6 +119,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // Các màn này cùng sống trong IndexedStack của Dashboard, nên FAB
+        // phải có heroTag riêng, nếu không mọi lần push route sẽ ném
+        // "multiple heroes share the same tag".
+        heroTag: 'fab-employees',
         onPressed: _showAddDialog,
         icon: const Icon(Icons.add_rounded),
         label: Text(context.tr('Thêm')),

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Chỉ áp dụng cho build DEBUG (resource này override bản ở src/main).
+  Cho phép HTTP thường tới mọi host để dev có thể trỏ app vào backend chạy
+  trên LAN, ví dụ chạy flutter run với API_BASE_URL=http://192.168.1.50:5000
+  Build release vẫn dùng cấu hình chặt ở src/main/res/xml.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

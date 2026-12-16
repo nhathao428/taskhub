@@ -44,7 +44,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: AppTheme.emerald500,
         ),
       );
-      Navigator.pushReplacementNamed(context, '/login');
+      // '/login' không còn là named route: màn đăng nhập là gốc (_RootGate),
+      // nên quay lại chỉ cần pop.
+      Navigator.pop(context);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -211,8 +213,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    // Wrap thay vì Row: ở màn hẹp / cỡ chữ lớn, câu hỏi và nút
+                    // sẽ xuống dòng thay vì tràn mép (RenderFlex overflow).
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           context.tr('Đã có tài khoản?'),
@@ -222,8 +227,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => Navigator.pushReplacementNamed(
-                              context, '/login'),
+                          onPressed: () => Navigator.pop(context),
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.white,
                             textStyle: const TextStyle(
