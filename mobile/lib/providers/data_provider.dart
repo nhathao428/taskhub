@@ -290,4 +290,28 @@ class DataProvider extends ChangeNotifier {
     _suggestionsError = null;
     notifyListeners();
   }
+
+  /// Xoá sạch dữ liệu đã cache của tài khoản vừa đăng xuất, tránh để lộ dữ liệu
+  /// của người dùng cũ cho người đăng nhập kế tiếp.
+  void clearAll() {
+    _employees = [];
+    _projects = [];
+    _tasks = [];
+    _attendance = [];
+    _suggestions = [];
+
+    _loadingEmployees = false;
+    _loadingProjects = false;
+    _loadingTasks = false;
+    _loadingAttendance = false;
+    _loadingSuggestions = false;
+
+    _employeesError = null;
+    _projectsError = null;
+    _tasksError = null;
+    _attendanceError = null;
+    _suggestionsError = null;
+
+    notifyListeners();
+  }
 }

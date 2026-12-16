@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/employee.dart';
@@ -31,11 +32,38 @@ class ApiService {
     await prefs.remove(_tokenKey);
   }
 
+  /// Mọi khoá SharedPreferences gắn với tài khoản đang đăng nhập.
+  static const List<String> sessionKeys = <String>[
+    _tokenKey,
+    'username',
+    'email',
+    'role',
+  ];
+
+  /// Xoá token + toàn bộ dữ liệu tài khoản cũ khỏi máy.
+  static Future<void> clearSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in sessionKeys) {
+      await prefs.remove(key);
+    }
+  }
+
+  /// Gọi khi một request CẦN xác thực bị backend trả 401 (token hết hạn hoặc
+  /// bị thu hồi). AuthProvider đăng ký để tự đăng xuất.
+  static void Function()? onUnauthorized;
+
   // ─── HTTP helpers ────────────────────────────────────────────────────────────
 
   /// Client chung: có timeout và đổi lỗi mạng thành thông báo dễ hiểu,
   /// không lộ chi tiết kỹ thuật (địa chỉ server, errno...) ra UI.
-  static final http.Client _http = _SafeClient();
+  static http.Client _http = _SafeClient(http.Client());
+
+  /// Cho test thay client thật bằng MockClient (vẫn bọc trong _SafeClient).
+  @visibleForTesting
+  static set client(http.Client inner) => _http = _SafeClient(inner);
+
+  @visibleForTesting
+  static void resetClient() => _http = _SafeClient(http.Client());
 
   static Future<Map<String, String>> _authHeaders() async {
     final token = await getToken();
@@ -45,7 +73,15 @@ class ApiService {
     };
   }
 
-  static dynamic _unwrap(http.Response response) {
+  /// [requiresAuth] = false cho login/register: ở đó 401 nghĩa là sai mật
+  /// khẩu, KHÔNG phải phiên hết hạn.
+  static dynamic _unwrap(http.Response response, {bool requiresAuth = true}) {
+    // Kiểm tra 401 TRƯỚC khi decode: body 401 có thể rỗng.
+    if (requiresAuth && response.statusCode == 401) {
+      onUnauthorized?.call();
+      throw ApiException(
+          'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.', 401);
+    }
     dynamic body;
     try {
       body = jsonDecode(utf8.decode(response.bodyBytes));
@@ -73,7 +109,7 @@ class ApiService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
-    return _unwrap(response) as Map<String, dynamic>;
+    return _unwrap(response, requiresAuth: false) as Map<String, dynamic>;
   }
 
   static Future<Map<String, dynamic>> register(
@@ -84,7 +120,7 @@ class ApiService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'username': username, 'email': email, 'password': password}),
     );
-    return _unwrap(response) as Map<String, dynamic>;
+    return _unwrap(response, requiresAuth: false) as Map<String, dynamic>;
   }
 
   // ─── Employees ───────────────────────────────────────────────────────────────
@@ -306,7 +342,9 @@ class ApiException implements Exception {
 
 class _SafeClient extends http.BaseClient {
   static const _timeout = Duration(seconds: 15);
-  final http.Client _inner = http.Client();
+  final http.Client _inner;
+
+  _SafeClient(this._inner);
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {

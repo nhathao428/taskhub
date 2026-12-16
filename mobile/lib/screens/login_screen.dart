@@ -20,6 +20,27 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    // Nếu vừa bị đá về đây do token hết hạn (401), báo cho người dùng biết lý do
+    // thay vì im lặng hiện form đăng nhập.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      if (!auth.sessionExpired) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.trOnce('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'),
+          ),
+          backgroundColor: AppTheme.rose500,
+        ),
+      );
+      auth.acknowledgeSessionExpired();
+    });
+  }
+
+  @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -32,9 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final success =
         await auth.login(_emailCtrl.text.trim(), _passwordCtrl.text);
     if (!mounted) return;
-    if (success) {
-      Navigator.pushReplacementNamed(context, '/dashboard');
-    } else {
+    // Thành công: KHÔNG gọi Navigator ở đây. `_RootGate` trong main.dart tự đổi
+    // sang DashboardScreen khi isAuthenticated = true. Trước đây cả hai nơi
+    // cùng điều hướng nên Dashboard bị mở 2 lần.
+    if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(auth.error ?? context.trOnce('Đăng nhập thất bại')),
@@ -173,8 +195,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    // Wrap thay vì Row: ở màn hẹp / cỡ chữ lớn, câu hỏi và nút
+                    // sẽ xuống dòng thay vì tràn mép (RenderFlex overflow).
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           context.tr('Chưa có tài khoản?'),
@@ -184,8 +209,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => Navigator.pushReplacementNamed(
-                              context, '/register'),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/register'),
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.white,
                             textStyle: const TextStyle(

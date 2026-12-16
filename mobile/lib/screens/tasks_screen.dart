@@ -262,6 +262,10 @@ class _TasksScreenState extends State<TasksScreen> {
       floatingActionButton: widget.mine
           ? null
           : FloatingActionButton.extended(
+              // Các màn này cùng sống trong IndexedStack của Dashboard, nên FAB
+              // phải có heroTag riêng, nếu không mọi lần push route sẽ ném
+              // "multiple heroes share the same tag".
+              heroTag: 'fab-tasks',
               onPressed: _showAddDialog,
               icon: const Icon(Icons.add_rounded),
               label: Text(context.tr('Tạo')),

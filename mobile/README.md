@@ -20,7 +20,7 @@
 
 - **Flutter SDK** 3.x trở lên — [Hướng dẫn cài đặt Flutter](https://docs.flutter.dev/get-started/install)
 - **Android Studio** (để chạy Android Emulator) hoặc **Xcode** (để chạy iOS Simulator, cần macOS)
-- Backend Spring Boot đang chạy tại `http://localhost:8080`
+- Backend Spring Boot đang chạy tại `http://localhost:5000`
 
 ---
 
@@ -119,15 +119,43 @@ flutter build ios --simulator
 
 ## 🔗 Kết nối Backend
 
-Backend URL mặc định là `http://10.0.2.2:8080` (cho Android Emulator trỏ về localhost của máy host).
+Backend URL mặc định là `http://10.0.2.2:5000` (cho Android Emulator trỏ về localhost của máy host).
 
 Để thay đổi URL khi build, truyền biến môi trường:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://192.168.1.x:8080
+flutter run --dart-define=API_BASE_URL=http://192.168.1.x:5000
 ```
 
 > **Khi dùng thiết bị thật:** Thay bằng địa chỉ IP thực của máy chạy backend trong cùng mạng LAN.
+
+### Gọi backend qua HTTP thường (không HTTPS)
+
+Backend local chạy HTTP thường, trong khi Android/iOS mặc định chặn cleartext.
+Dự án đã cấu hình sẵn:
+
+| Nền tảng | Cấu hình | Phạm vi cho phép HTTP |
+|---|---|---|
+| Android (debug) | `android/app/src/debug/` — `usesCleartextTraffic=true` + network security config permit-all | Mọi host, kể cả IP LAN `192.168.x.x` |
+| Android (release) | `android/app/src/main/res/xml/network_security_config.xml` | Chỉ `10.0.2.2`, `10.0.3.2`, `localhost`, `127.0.0.1` — còn lại bắt buộc HTTPS |
+| iOS | `ios/Runner/Info.plist` → `NSAppTransportSecurity` với `NSAllowsLocalNetworking` | Mạng nội bộ + `localhost`, `127.0.0.1` |
+
+Cố ý **không** dùng `NSAllowsArbitraryLoads` / `usesCleartextTraffic` toàn cục ở
+release để bản phát hành vẫn bắt buộc HTTPS.
+
+### Quyền đã khai báo
+
+| Quyền | Android | iOS | Dùng cho |
+|---|---|---|---|
+| Internet | `INTERNET` | (mặc định) | Gọi REST API |
+| Vị trí | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | `NSLocationWhenInUseUsageDescription` | Chấm công GPS / geofence quanh văn phòng |
+
+### Phiên đăng nhập hết hạn
+
+Khi backend trả **401** trên request có kèm JWT, app tự động: xoá token và mọi
+dữ liệu tài khoản cũ trong `SharedPreferences`, xoá cache dữ liệu đã tải, đóng
+mọi màn đang mở và quay về màn đăng nhập kèm thông báo lý do.
+Riêng 401 ở `login`/`register` chỉ là sai mật khẩu nên không kích hoạt luồng này.
 
 ---
 

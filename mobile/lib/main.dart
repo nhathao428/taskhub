@@ -8,68 +8,66 @@ import 'screens/register_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'theme/app_theme.dart';
 
+/// Dùng để điều hướng từ ngoài cây widget — cụ thể là khi token hết hạn (401)
+/// trong lúc người dùng đang ở một màn được push chồng lên (vd AI Gợi ý).
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 void main() {
-  runApp(const App());
+  final auth = AuthProvider();
+  final data = DataProvider();
+
+  // Khi phiên kết thúc (đăng xuất hoặc token hết hạn): xoá cache dữ liệu của
+  // tài khoản cũ và đóng mọi màn đã push để lộ ra _RootGate → màn đăng nhập.
+  auth.onSessionCleared = () {
+    data.clearAll();
+    navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  };
+
+  runApp(App(auth: auth, data: data));
 }
 
 class App extends StatelessWidget {
-  const App({super.key});
+  final AuthProvider auth;
+  final DataProvider data;
+
+  const App({super.key, required this.auth, required this.data});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => DataProvider()),
+        ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider.value(value: data),
       ],
       child: MaterialApp(
         title: 'TaskHub',
         debugShowCheckedModeBanner: false,
+        navigatorKey: navigatorKey,
         theme: AppTheme.light,
-        initialRoute: '/login',
+        // `home` phản ứng trực tiếp theo trạng thái đăng nhập thay vì để màn
+        // login và một route-guard cùng gọi Navigator — đó chính là nguyên nhân
+        // Dashboard bị mở 2 lần sau khi đăng nhập.
+        home: const _RootGate(),
         routes: {
-          '/login': (_) => const _AuthGate(child: LoginScreen()),
           '/register': (_) => const RegisterScreen(),
-          '/dashboard': (_) => const _ProtectedRoute(child: DashboardScreen()),
         },
       ),
     );
   }
 }
 
-/// Redirects authenticated users away from login/register to dashboard.
-class _AuthGate extends StatelessWidget {
-  final Widget child;
-
-  const _AuthGate({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    if (auth.isAuthenticated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/dashboard');
-      });
-    }
-    return child;
-  }
-}
-
-/// Redirects unauthenticated users to login.
-class _ProtectedRoute extends StatelessWidget {
-  final Widget child;
-
-  const _ProtectedRoute({required this.child});
+/// Nguồn sự thật DUY NHẤT cho việc chọn màn gốc.
+///
+/// Đăng nhập/đăng xuất chỉ đổi state, không gọi Navigator, nên không thể xảy ra
+/// chuyện hai nơi cùng push `/dashboard`.
+class _RootGate extends StatelessWidget {
+  const _RootGate();
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    if (!auth.isAuthenticated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/login');
-      });
-    }
-    return child;
+    final isAuthenticated =
+        context.select<AuthProvider, bool>((a) => a.isAuthenticated);
+    return isAuthenticated ? const DashboardScreen() : const LoginScreen();
   }
 }
