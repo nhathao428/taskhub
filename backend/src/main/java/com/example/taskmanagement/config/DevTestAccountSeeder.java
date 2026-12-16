@@ -18,7 +18,7 @@ import java.util.List;
  * Tạo sẵn vài tài khoản test cho sandbox dev — CHỈ chạy ở profile {@code dev}.
  *
  * Mật khẩu dùng chung, cấu hình qua {@code app.dev.seed-password}
- * (mặc định {@code DevTest@123}) và được in ra log khi khởi động.
+ * (mặc định {@code DevTest@123}, ghi trong README). Mật khẩu KHÔNG được in ra log.
  *
  * Vì bean có {@code @Profile("dev")}, nó không tồn tại ở prod/postgres/test —
  * không có đường nào tạo ra các tài khoản này ngoài môi trường dev.
@@ -75,8 +75,8 @@ public class DevTestAccountSeeder implements ApplicationRunner {
                   manager@taskhub.dev   (MANAGER)
                   employee@taskhub.dev  (EMPLOYEE)
                   employee2@taskhub.dev (EMPLOYEE)
-                  Mat khau chung: {}
+                  Mat khau chung: xem app.dev.seed-password / README (khong in ra log)
                   OTP quen mat khau co dinh: 123456 (app.password-reset.dev-otp)
-                  Hop thu Mailpit: http://localhost:8025""", created, seedPassword);
+                  Hop thu Mailpit: http://localhost:8025""", created);
     }
 }
