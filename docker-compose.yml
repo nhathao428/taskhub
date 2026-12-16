@@ -1,0 +1,86 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# TaskHub — sandbox DEV cho lập trình viên.
+#
+#   docker compose up --build
+#
+#   Backend   → http://localhost:5000   (SPRING_PROFILES_ACTIVE=dev)
+#   Swagger   → http://localhost:5000/swagger-ui.html
+#   Mailpit   → http://localhost:8025   (xem mọi email OTP, không gửi ra ngoài)
+#   Postgres  → localhost:5433          (5433 để không đụng Postgres cài sẵn trên máy)
+#
+# Ở profile `dev`: OTP quên mật khẩu CỐ ĐỊNH 123456 (in ra log), mail đi vào
+# Mailpit thay vì Resend, và vài tài khoản test được seed sẵn.
+# KHÔNG dùng file này cho môi trường thật.
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskhub-postgres
+    environment:
+      POSTGRES_DB: task_management_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      # host 5433 → container 5432
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d task_management_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: taskhub-mailpit
+    ports:
+      - "1025:1025"   # SMTP — backend gửi mail vào đây
+      - "8025:8025"   # Web UI — mở để đọc mail
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taskhub-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+      # DB — tên service `postgres`, cổng NỘI BỘ 5432 (5433 chỉ là cổng host).
+      DB_URL: jdbc:postgresql://postgres:5432/task_management_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
+      # Mail → Mailpit
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+
+      # OTP cố định + tài khoản test: mặc định trong application-dev.properties
+      # (123456 / DevTest@123). Đổi bằng DEV_OTP, DEV_SEED_PASSWORD nếu muốn.
+
+      CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
+
+      # Đặt GEMINI_API_KEY trong shell hoặc file .env để bật gợi ý AI.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

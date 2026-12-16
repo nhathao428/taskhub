@@ -97,27 +97,50 @@ The system is split into three tiers: **Client** (React web + Flutter mobile) �
 
 ---
 
-## 🚀 Quick start with Docker Compose
+## 🚀 Quick start with Docker Compose (dev sandbox)
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/nhathao428/taskhub.git
 cd taskhub
-
-# 2. Create the environment file (optional)
-cp .env.example .env   # adjust JWT_SECRET if needed
-
-# 3. Start PostgreSQL, Redis and the backend
-docker-compose up --build -d
-
-# 4. Install and run the frontend separately
-cd frontend
-npm install
-npm run dev
+docker compose up --build
 ```
 
-- **Backend API**: `http://localhost:5000`
-- **Frontend UI**: `http://localhost:5173`
+`docker-compose.yml` starts the backend with `SPRING_PROFILES_ACTIVE=dev`, plus PostgreSQL and Mailpit:
+
+| Service | URL / port | Notes |
+|---|---|---|
+| Backend API | `http://localhost:5000` | Swagger: `http://localhost:5000/swagger-ui.html` |
+| PostgreSQL | `localhost:5433` | user `postgres` / password `postgres`, db `task_management_db` |
+| Mailpit (SMTP) | `localhost:1025` | the backend sends every email here |
+| Mailpit (web) | `http://localhost:8025` | read OTP emails here |
+
+Then run the frontend separately (`cd frontend && npm install && npm run dev` → `http://localhost:5173`).
+
+### Test accounts (seeded only in the `dev` profile)
+
+All share the password **`DevTest@123`** (override with `DEV_SEED_PASSWORD`):
+
+| Email | Role |
+|---|---|
+| `admin@taskhub.dev` | ADMIN |
+| `manager@taskhub.dev` | MANAGER |
+| `employee@taskhub.dev` | EMPLOYEE |
+| `employee2@taskhub.dev` | EMPLOYEE |
+
+The default admin `admin@example.com` is also seeded with password `DevAdmin@123` (override with `ADMIN_PASSWORD`).
+
+### Forgot password in dev
+
+In `dev` the OTP is always **`123456`**. It is written to the backend log, and the email lands in Mailpit instead of going through Resend:
+
+```bash
+curl -X POST localhost:5000/api/auth/forgot-password -H "Content-Type: application/json" \
+     -d '{"email":"employee@taskhub.dev"}'
+curl -X POST localhost:5000/api/auth/reset-password -H "Content-Type: application/json" \
+     -d '{"email":"employee@taskhub.dev","otp":"123456","newPassword":"NewPass@123"}'
+```
+
+> Only the `dev` profile behaves this way. Every other profile (default, `postgres`, Render) keeps a random `SecureRandom` OTP sent through Resend, seeds no test accounts, and still requires `JWT_SECRET`. The switch is done with `@Profile("dev")` / `@Profile("!dev")` beans, not a runtime flag. **Never use `dev` in a real environment.**
 
 ---
 
@@ -325,7 +348,7 @@ taskhub/
 └── README.md
 ```
 
-> Note: `docker-compose.yml`, `docker-compose.prod.yml` and `Caddyfile` are **no longer in the repository** (removed in an earlier commit). If you want to self-host with Docker Compose + Caddy, you will need to write them again or restore them from the git history.
+> Note: `docker-compose.yml` is a **local dev sandbox only** (see Quick start). `docker-compose.prod.yml` and `Caddyfile` are no longer in the repository; restore them from the git history if you want to self-host with Caddy.
 
 ---
 

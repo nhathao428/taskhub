@@ -3,6 +3,7 @@ package com.example.taskmanagement.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -26,6 +27,7 @@ import java.util.Map;
  * gửi thất bại) — caller chỉ nhận về true/false để log, không dùng để quyết định response.
  */
 @Service
+@Profile("!dev")
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
