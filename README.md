@@ -64,27 +64,73 @@ Hệ thống chia 3 tầng: **Client** (Web React + Mobile Flutter) → **Applic
 
 ---
 
-## 🚀 Khởi động nhanh với Docker Compose
+## 🚀 Khởi động nhanh với Docker Compose (sandbox dev)
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/nhathao428/task-management-system.git
-cd task-management-system
+git clone https://github.com/nhathao428/taskhub.git
+cd taskhub
 
-# 2. Tạo file biến môi trường (tuỳ chọn)
-cp .env.example .env   # chỉnh JWT_SECRET nếu cần
+# 2. Dựng Postgres + Mailpit + Backend (profile `dev`)
+docker compose up --build
 
-# 3. Khởi động PostgreSQL, Redis và Backend
-docker-compose up --build -d
-
-# 4. Cài đặt và chạy Frontend riêng
+# 3. Cài đặt và chạy Frontend riêng
 cd frontend
 npm install
 npm run dev
 ```
 
-- **API Backend**: `http://localhost:5000`
-- **Giao diện Frontend**: `http://localhost:5173`
+Không cần tạo file `.env`: compose đã đặt sẵn mọi biến cần thiết cho sandbox.
+Muốn bật gợi ý AI thì export thêm `GEMINI_API_KEY` trước khi chạy.
+
+| Dịch vụ | Địa chỉ | Ghi chú |
+|---|---|---|
+| API Backend | `http://localhost:5000` | `SPRING_PROFILES_ACTIVE=dev` |
+| Swagger UI | `http://localhost:5000/swagger-ui.html` | bật sẵn ở dev |
+| Mailpit (hộp thư) | `http://localhost:8025` | xem mọi email OTP |
+| PostgreSQL | `localhost:5433` | 5433 để không đụng Postgres cài sẵn |
+| Frontend | `http://localhost:5173` | chạy riêng bằng `npm run dev` |
+
+### 🔑 Tài khoản test seed sẵn (chỉ có ở profile `dev`)
+
+Mật khẩu **chung cho cả 4 tài khoản**: `DevTest@123`
+
+| Email | Vai trò |
+|---|---|
+| `admin@taskhub.dev` | ADMIN |
+| `manager@taskhub.dev` | MANAGER |
+| `employee@taskhub.dev` | EMPLOYEE |
+| `employee2@taskhub.dev` | EMPLOYEE |
+
+Ngoài ra còn tài khoản admin gốc `admin@example.com` / `DevAdmin@123`.
+
+Đổi mật khẩu seed bằng biến môi trường `DEV_SEED_PASSWORD`.
+
+### 📧 Quên mật khẩu ở dev
+
+```bash
+# 1. Xin mã OTP — mail bay vào Mailpit, KHÔNG gửi ra internet
+curl -X POST http://localhost:5000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"employee@taskhub.dev"}'
+
+# 2. Đặt lại mật khẩu — ở dev, OTP luôn là 123456
+curl -X POST http://localhost:5000/api/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"employee@taskhub.dev","otp":"123456","newPassword":"MatKhauMoi@1"}'
+```
+
+Mã OTP cũng được in thẳng ra log backend nên không cần mở Mailpit:
+
+```
+WARN  c.e.t.service.FixedOtpGenerator : [DEV] OTP co dinh dang duoc su dung: 123456
+```
+
+> ⚠️ **Chỉ đúng với profile `dev`.** Mọi profile khác giữ nguyên hành vi cũ: OTP
+> ngẫu nhiên 6 chữ số (`SecureRandom`) gửi qua **Resend** (`RESEND_API_KEY`).
+> Tài khoản test và OTP cố định **không tồn tại** ngoài dev — các bean liên quan
+> đều gắn `@Profile("dev")` / `@Profile("!dev")`, và điều này được khoá bằng test
+> (`OtpProfileWiringTest`).
 
 ---
 
@@ -166,6 +212,8 @@ flutter build ios     # Build iOS (cần macOS + Xcode)
 |---|---|---|---|
 | `POST` | `/api/auth/register` | Đăng ký tài khoản | Không |
 | `POST` | `/api/auth/login` | Đăng nhập, nhận JWT | Không |
+| `POST` | `/api/auth/forgot-password` | Xin mã OTP đặt lại mật khẩu | Không |
+| `POST` | `/api/auth/reset-password` | Đổi mật khẩu bằng mã OTP | Không |
 | `GET` | `/api/employees` | Danh sách nhân viên | Manager / Admin |
 | `GET` | `/api/employees/me` | Profile của nhân viên đang đăng nhập | Mọi role |
 | `POST` | `/api/employees` | Thêm nhân viên | Manager / Admin |

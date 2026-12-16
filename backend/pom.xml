@@ -45,6 +45,14 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!-- Mail (SMTP) — dùng ở profile dev để gửi OTP vào Mailpit.
+         Profile khác gửi qua Resend HTTP API nên không cần starter này,
+         nhưng giữ ở compile scope cho đơn giản (starter nhẹ, chỉ jakarta.mail). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+
     <!-- PostgreSQL Driver -->
     <dependency>
       <groupId>org.postgresql</groupId>
