@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -26,8 +25,8 @@ import java.util.Optional;
  *
  * Nguyên tắc bảo mật:
  *  - Anti-enumeration: /forgot-password luôn trả message generic dù email có tồn tại hay không.
- *  - OTP sinh bằng {@link SecureRandom} (không dùng {@code java.util.Random} — không đủ ngẫu
- *    nhiên cho mục đích bảo mật); DB chỉ lưu SHA-256 hash, không lưu OTP thật.
+ *  - OTP do {@link OtpGenerator} sinh: {@link RandomOtpGenerator} ({@code SecureRandom}) ở mọi
+ *    profile, riêng {@code dev} là {@link FixedOtpGenerator} (123456). DB chỉ lưu SHA-256 hash.
  *  - OTP dùng một lần (used=true sau khi đổi mật khẩu thành công) và hết hạn sau
  *    {@code token-ttl-minutes} — mặc định 10 phút, ngắn hơn link cũ (15 phút) vì không gian chỉ
  *    10^6 khả năng nên dễ bị đoán/brute-force hơn nhiều so với token dài 256-bit.
@@ -45,13 +44,11 @@ import java.util.Optional;
 public class PasswordResetService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final int OTP_BOUND = 1_000_000; // 6 chữ số: 000000..999999
-
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final OtpGenerator otpGenerator;
 
     @Value("${app.password-reset.token-ttl-minutes:10}")
     private long ttlMinutes;
@@ -65,11 +62,13 @@ public class PasswordResetService {
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder,
-                                EmailService emailService) {
+                                EmailService emailService,
+                                OtpGenerator otpGenerator) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.otpGenerator = otpGenerator;
     }
 
     /**
@@ -89,7 +88,7 @@ public class PasswordResetService {
         // Mỗi lần yêu cầu → chỉ giữ đúng 1 OTP còn hiệu lực.
         tokenRepository.invalidateAllForUser(user);
 
-        String otp = generateOtp();
+        String otp = otpGenerator.generate();
         PasswordResetToken token = new PasswordResetToken();
         token.setUser(user);
         token.setTokenHash(sha256(otp));
@@ -187,12 +186,6 @@ public class PasswordResetService {
 
     private static BusinessException tooManyAttemptsException() {
         return new BusinessException("Bạn đã nhập sai mã quá nhiều lần. Vui lòng yêu cầu mã đặt lại mật khẩu mới.");
-    }
-
-    /** OTP 6 chữ số, sinh bằng SecureRandom (không dùng Random thường) — giữ số 0 ở đầu nếu có. */
-    private static String generateOtp() {
-        int n = SECURE_RANDOM.nextInt(OTP_BOUND);
-        return String.format("%06d", n);
     }
 
     private static String sha256(String value) {
