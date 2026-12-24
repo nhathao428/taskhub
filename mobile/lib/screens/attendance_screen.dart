@@ -9,7 +9,7 @@ import '../i18n/language_provider.dart';
 import '../models/attendance.dart';
 import '../models/office_location.dart';
 import '../providers/data_provider.dart';
-import '../services/api_service.dart';
+import '../services/data_source.dart';
 import '../theme/app_theme.dart';
 
 class AttendanceScreen extends StatefulWidget {
@@ -48,7 +48,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _loadOffices() async {
     try {
-      final list = await ApiService.getOfficeLocations(activeOnly: true);
+      final list = await dataSource.getOfficeLocations();
       if (!mounted) return;
       setState(() => _offices = list);
     } catch (_) {/* ignore */}
@@ -178,11 +178,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final lng = _pos?.longitude;
       final mocked = _pos?.isMocked == true;
       if (isCheckIn) {
-        rec = await ApiService.checkInSelf(
+        rec = await dataSource.checkInSelf(
           latitude: lat, longitude: lng, isMocked: mocked,
         );
       } else {
-        rec = await ApiService.checkOutSelf(
+        rec = await dataSource.checkOutSelf(
           latitude: lat, longitude: lng, isMocked: mocked,
         );
       }
