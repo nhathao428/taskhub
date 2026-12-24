@@ -13,6 +13,12 @@ import 'theme/app_theme.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
+  // AuthProvider() đọc SharedPreferences ngay trong constructor, nên binding
+  // phải được khởi tạo TRƯỚC: nếu không, khôi phục phiên đăng nhập ném lỗi
+  // "ServicesBinding.instance ... not been initialized" và người dùng đã
+  // đăng nhập vẫn bị đưa về màn hình đăng nhập mỗi lần mở app.
+  WidgetsFlutterBinding.ensureInitialized();
+
   final auth = AuthProvider();
   final data = DataProvider();
 

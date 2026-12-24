@@ -485,17 +485,25 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  color: AppTheme.slate500,
+              // Tiêu đề dài (vd "CHẤM CÔNG HÔM NAY") phải co lại, nếu không
+              // Row sẽ tràn ở máy màn hẹp (360dp trở xuống).
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: AppTheme.slate500,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 width: 32,
                 height: 32,

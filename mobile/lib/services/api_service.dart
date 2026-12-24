@@ -109,6 +109,12 @@ class ApiService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
+    // Backend trả 401 kèm message tiếng Anh ("Authentication failed") cho mọi
+    // lỗi xác thực. Ở màn đăng nhập, 401 chỉ có nghĩa là sai email/mật khẩu,
+    // nên đổi sang thông báo tiếng Việt thay vì hiện nguyên văn của server.
+    if (response.statusCode == 401) {
+      throw ApiException('Email hoặc mật khẩu không đúng.', 401);
+    }
     return _unwrap(response, requiresAuth: false) as Map<String, dynamic>;
   }
 

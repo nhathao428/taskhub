@@ -155,6 +155,8 @@ const Map<String, String> en = {
   'Check-out thành công – chờ quản lý duyệt': 'Check-out succeeded — pending review',
   'Lỗi: {error}': 'Error: {error}',
   'Vui lòng bật Dịch vụ Định vị (Location).': 'Please enable Location services.',
+  'Không lấy được vị trí GPS. Hãy ra chỗ thoáng rồi thử lại.':
+      'Could not get a GPS fix. Move to an open area and try again.',
   'Bạn từ chối quyền truy cập vị trí.': 'Location permission was denied.',
   'Quyền vị trí bị tắt vĩnh viễn. Hãy bật trong cài đặt.':
       'Location permission permanently denied. Please enable it in settings.',

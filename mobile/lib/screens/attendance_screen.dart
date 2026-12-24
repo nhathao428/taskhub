@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -58,6 +60,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final msgService = context.trOnce('Vui lòng bật Dịch vụ Định vị (Location).');
     final msgDenied = context.trOnce('Bạn từ chối quyền truy cập vị trí.');
     final msgPermanent = context.trOnce('Quyền vị trí bị tắt vĩnh viễn. Hãy bật trong cài đặt.');
+    final msgTimeout = context.trOnce('Không lấy được vị trí GPS. Hãy ra chỗ thoáng rồi thử lại.');
     setState(() {
       _gpsLoading = true;
       _gpsError = null;
@@ -77,9 +80,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (perm == LocationPermission.deniedForever) {
         throw msgPermanent;
       }
+      // timeLimit là bắt buộc: không có nó, khi thiết bị không trả về được
+      // toạ độ (máy ảo chưa có fix GPS, trong nhà, GPS yếu...) lời gọi này
+      // treo vĩnh viễn, màn hình kẹt ở "Đang lấy GPS…" và nút Cập nhật bị
+      // disable nên người dùng không thể thử lại.
       final p = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
       );
       if (!mounted) return;
       setState(() {
@@ -90,10 +99,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _gpsError = e.toString();
+        _gpsError = _gpsMessage(e, msgService, msgTimeout);
         _gpsLoading = false;
       });
     }
+  }
+
+  /// Đổi lỗi của plugin geolocator (vốn là tiếng Anh, vd
+  /// "The location service on the device is disabled.") sang tiếng Việt.
+  /// Các String do chính hàm này ném ra đã là tiếng Việt nên giữ nguyên.
+  String _gpsMessage(Object e, String msgService, String msgTimeout) {
+    if (e is String) return e;
+    if (e is LocationServiceDisabledException) return msgService;
+    if (e is TimeoutException) return msgTimeout;
+    return msgTimeout;
   }
 
   double _distance(double lat1, double lng1, double lat2, double lng2) {
@@ -505,12 +524,16 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: AppTheme.slate700),
         const SizedBox(width: 8),
-        Text(title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-              color: AppTheme.slate900,
-            )),
+        Flexible(
+          child: Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: AppTheme.slate900,
+              )),
+        ),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
