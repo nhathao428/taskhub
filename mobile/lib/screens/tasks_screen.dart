@@ -6,6 +6,7 @@ import '../providers/data_provider.dart';
 import '../models/task.dart';
 import '../theme/app_theme.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/responsive.dart';
 import '../widgets/status_badge.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -60,8 +61,9 @@ class _TasksScreenState extends State<TasksScreen> {
                 TextFormField(
                   controller: titleCtrl,
                   decoration: InputDecoration(labelText: ctx.tr('Tiêu đề *')),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? ctx.trOnce('Bắt buộc') : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? ctx.trOnce('Bắt buộc')
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -80,10 +82,11 @@ class _TasksScreenState extends State<TasksScreen> {
           ),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Huỷ'))),
-          ElevatedButton(
-            onPressed: () async {
+          DialogButtons(
+            cancelLabel: ctx.tr('Huỷ'),
+            confirmLabel: ctx.tr('Tạo'),
+            onCancel: () => Navigator.pop(ctx),
+            onConfirm: () async {
               if (!formKey.currentState!.validate()) return;
               Navigator.pop(ctx);
               final result = await context.read<DataProvider>().addTask({
@@ -97,14 +100,14 @@ class _TasksScreenState extends State<TasksScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(result != null
-                    ? context.trOnce('Đã tạo công việc "{title}"', {'title': result.title})
+                    ? context.trOnce(
+                        'Đã tạo công việc "{title}"', {'title': result.title})
                     : (context.read<DataProvider>().tasksError ??
                         context.trOnce('Tạo công việc thất bại'))),
                 backgroundColor:
                     result != null ? AppTheme.emerald500 : AppTheme.rose500,
               ));
             },
-            child: Text(ctx.tr('Tạo')),
           ),
         ],
       ),
@@ -120,69 +123,46 @@ class _TasksScreenState extends State<TasksScreen> {
       'completed': context.trOnce('Hoàn thành'),
     };
 
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.slate200,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(context.trOnce('Cập nhật trạng thái'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.slate900,
-                )),
-            const SizedBox(height: 12),
-            ...statuses.map((s) {
-              final isCurrent = task.status == s;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: BoxDecoration(
-                  color: isCurrent ? AppTheme.brand50 : Colors.white,
+    final selected = await showAppSheet<String>(
+      context,
+      (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.trOnce('Cập nhật trạng thái'),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.slate900,
+              )),
+          const SizedBox(height: 12),
+          ...statuses.map((s) {
+            final isCurrent = task.status == s;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                tileColor: isCurrent ? AppTheme.brand50 : Colors.white,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color:
-                          isCurrent ? AppTheme.brand600 : AppTheme.slate200),
+                  side: BorderSide(
+                      color: isCurrent ? AppTheme.brand600 : AppTheme.slate200),
                 ),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  leading: Icon(
-                    isCurrent
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    color: isCurrent ? AppTheme.brand600 : AppTheme.slate400,
-                  ),
-                  title: Text(labels[s] ?? s,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: isCurrent
-                            ? AppTheme.brand700
-                            : AppTheme.slate900,
-                      )),
-                  onTap: () => Navigator.pop(ctx, s),
+                leading: Icon(
+                  isCurrent
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: isCurrent ? AppTheme.brand600 : AppTheme.slate400,
                 ),
-              );
-            }),
-          ],
-        ),
+                title: Text(labels[s] ?? s,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: isCurrent ? AppTheme.brand700 : AppTheme.slate900,
+                    )),
+                onTap: () => Navigator.pop(ctx, s),
+              ),
+            );
+          }),
+        ],
       ),
     );
 
@@ -195,8 +175,7 @@ class _TasksScreenState extends State<TasksScreen> {
       content: Text(success
           ? context.trOnce('Đã cập nhật trạng thái')
           : (dataProvider.tasksError ?? context.trOnce('Cập nhật thất bại'))),
-      backgroundColor:
-          success ? AppTheme.emerald500 : AppTheme.rose500,
+      backgroundColor: success ? AppTheme.emerald500 : AppTheme.rose500,
     ));
   }
 
@@ -208,8 +187,8 @@ class _TasksScreenState extends State<TasksScreen> {
     return Scaffold(
       backgroundColor: AppTheme.slate50,
       appBar: AppBar(
-        title: Text(
-            context.tr(widget.mine ? 'Công việc của tôi' : 'Công việc')),
+        title:
+            Text(context.tr(widget.mine ? 'Công việc của tôi' : 'Công việc')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -221,39 +200,43 @@ class _TasksScreenState extends State<TasksScreen> {
           preferredSize: const Size.fromHeight(56),
           child: Container(
             color: AppTheme.slate50,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  _FilterChip(
-                      label: context.tr('Tất cả'),
-                      count: data.tasks.length,
-                      selected: _filter == 'all',
-                      onTap: () => setState(() => _filter = 'all')),
-                  _FilterChip(
-                      label: context.tr('Chờ xử lý'),
-                      count: data.tasks
-                          .where((t) => t.status == 'pending')
-                          .length,
-                      selected: _filter == 'pending',
-                      onTap: () => setState(() => _filter = 'pending')),
-                  _FilterChip(
-                      label: context.tr('Đang làm'),
-                      count: data.tasks
-                          .where((t) => t.status == 'in_progress')
-                          .length,
-                      selected: _filter == 'in_progress',
-                      onTap: () => setState(() => _filter = 'in_progress')),
-                  _FilterChip(
-                      label: context.tr('Hoàn thành'),
-                      count: data.tasks
-                          .where((t) => t.status == 'completed')
-                          .length,
-                      selected: _filter == 'completed',
-                      onTap: () => setState(() => _filter = 'completed')),
-                ],
+            // Canh trái để các nút lọc thẳng hàng với tiêu đề và thẻ.
+            alignment: Alignment.centerLeft,
+            child: PageBody(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: kPagePadding, vertical: 8),
+                child: Row(
+                  children: [
+                    _FilterChip(
+                        label: context.tr('Tất cả'),
+                        count: data.tasks.length,
+                        selected: _filter == 'all',
+                        onTap: () => setState(() => _filter = 'all')),
+                    _FilterChip(
+                        label: context.tr('Chờ xử lý'),
+                        count: data.tasks
+                            .where((t) => t.status == 'pending')
+                            .length,
+                        selected: _filter == 'pending',
+                        onTap: () => setState(() => _filter = 'pending')),
+                    _FilterChip(
+                        label: context.tr('Đang làm'),
+                        count: data.tasks
+                            .where((t) => t.status == 'in_progress')
+                            .length,
+                        selected: _filter == 'in_progress',
+                        onTap: () => setState(() => _filter = 'in_progress')),
+                    _FilterChip(
+                        label: context.tr('Hoàn thành'),
+                        count: data.tasks
+                            .where((t) => t.status == 'completed')
+                            .length,
+                        selected: _filter == 'completed',
+                        onTap: () => setState(() => _filter = 'completed')),
+                  ],
+                ),
               ),
             ),
           ),
@@ -271,7 +254,8 @@ class _TasksScreenState extends State<TasksScreen> {
               label: Text(context.tr('Tạo')),
             ),
       body: data.loadingTasks
-          ? LoadingWidget(message: context.tr('Đang tải danh sách công việc...'))
+          ? LoadingWidget(
+              message: context.tr('Đang tải danh sách công việc...'))
           : data.tasksError != null
               ? _ErrorView(
                   error: data.tasksError!,
@@ -282,13 +266,14 @@ class _TasksScreenState extends State<TasksScreen> {
                   : RefreshIndicator(
                       color: AppTheme.brand600,
                       onRefresh: _load,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                        itemCount: tasks.length,
-                        itemBuilder: (_, i) => _TaskCard(
-                          task: tasks[i],
-                          onChangeStatus: () => _changeStatus(tasks[i]),
-                        ),
+                      child: CardList(
+                        children: [
+                          for (final task in tasks)
+                            _TaskCard(
+                              task: task,
+                              onChangeStatus: () => _changeStatus(task),
+                            ),
+                        ],
                       ),
                     ),
     );
@@ -319,8 +304,7 @@ class _FilterChip extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
               color: selected ? AppTheme.brand600 : Colors.white,
               borderRadius: BorderRadius.circular(999),
@@ -339,8 +323,8 @@ class _FilterChip extends StatelessWidget {
                     )),
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 6, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
                     color: selected
                         ? Colors.white.withValues(alpha: 0.25)
@@ -349,8 +333,7 @@ class _FilterChip extends StatelessWidget {
                   ),
                   child: Text('$count',
                       style: TextStyle(
-                        color:
-                            selected ? Colors.white : AppTheme.slate500,
+                        color: selected ? Colors.white : AppTheme.slate500,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       )),
@@ -373,7 +356,6 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -416,43 +398,46 @@ class _TaskCard extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (task.projectName != null)
-                  _ChipPill(
-                    icon: Icons.folder_rounded,
-                    text: task.projectName!,
-                    color: AppTheme.sky500,
-                    bg: AppTheme.sky100,
-                  ),
-                if (task.dueDate != null)
-                  _ChipPill(
-                    icon: Icons.event_outlined,
-                    text: task.dueDate!,
-                    color: AppTheme.slate500,
-                    bg: AppTheme.slate100,
-                  ),
-              ],
-            ),
             const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: onChangeStatus,
-                icon: const Icon(Icons.sync_rounded, size: 16),
-                label: Text(context.tr('Đổi trạng thái'),
-                    style: const TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.brand600,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 6),
-                  visualDensity: VisualDensity.compact,
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (task.projectName != null)
+                        _ChipPill(
+                          icon: Icons.folder_rounded,
+                          text: task.projectName!,
+                          color: AppTheme.sky500,
+                          bg: AppTheme.sky100,
+                        ),
+                      if (task.dueDate != null)
+                        _ChipPill(
+                          icon: Icons.event_outlined,
+                          text: task.dueDate!,
+                          color: AppTheme.slate500,
+                          bg: AppTheme.slate100,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: onChangeStatus,
+                  icon: const Icon(Icons.sync_rounded, size: 16),
+                  label: Text(context.tr('Đổi trạng thái'),
+                      style: const TextStyle(fontSize: 12.5)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.brand600,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -485,12 +470,16 @@ class _ChipPill extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(text,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: color,
-              )),
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                )),
+          ),
         ],
       ),
     );

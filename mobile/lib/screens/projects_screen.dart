@@ -6,6 +6,7 @@ import '../providers/data_provider.dart';
 import '../models/project.dart';
 import '../theme/app_theme.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/responsive.dart';
 import '../widgets/status_badge.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -49,10 +50,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               children: [
                 TextFormField(
                   controller: nameCtrl,
-                  decoration:
-                      InputDecoration(labelText: ctx.tr('Tên dự án *')),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? ctx.trOnce('Bắt buộc') : null,
+                  decoration: InputDecoration(labelText: ctx.tr('Tên dự án *')),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? ctx.trOnce('Bắt buộc')
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -65,24 +66,23 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   controller: startCtrl,
                   decoration: InputDecoration(
                       labelText: ctx.tr('Ngày bắt đầu (YYYY-MM-DD) *')),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? ctx.trOnce('Bắt buộc') : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? ctx.trOnce('Bắt buộc')
+                      : null,
                 ),
               ],
             ),
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(ctx.tr('Huỷ')),
-          ),
-          ElevatedButton(
-            onPressed: () async {
+          DialogButtons(
+            cancelLabel: ctx.tr('Huỷ'),
+            confirmLabel: ctx.tr('Tạo'),
+            onCancel: () => Navigator.pop(ctx),
+            onConfirm: () async {
               if (!formKey.currentState!.validate()) return;
               Navigator.pop(ctx);
-              final result =
-                  await context.read<DataProvider>().addProject({
+              final result = await context.read<DataProvider>().addProject({
                 'name': nameCtrl.text.trim(),
                 if (descCtrl.text.trim().isNotEmpty)
                   'description': descCtrl.text.trim(),
@@ -92,14 +92,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(result != null
-                    ? context.trOnce('Đã tạo dự án {name}', {'name': result.name})
+                    ? context
+                        .trOnce('Đã tạo dự án {name}', {'name': result.name})
                     : (context.read<DataProvider>().projectsError ??
                         context.trOnce('Tạo dự án thất bại'))),
                 backgroundColor:
                     result != null ? AppTheme.emerald500 : AppTheme.rose500,
               ));
             },
-            child: Text(ctx.tr('Tạo')),
           ),
         ],
       ),
@@ -137,8 +137,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           : data.projectsError != null
               ? _ErrorView(
                   error: data.projectsError!,
-                  onRetry: () =>
-                      context.read<DataProvider>().fetchProjects(),
+                  onRetry: () => context.read<DataProvider>().fetchProjects(),
                 )
               : data.projects.isEmpty
                   ? EmptyView(context.tr('Chưa có dự án nào'))
@@ -146,11 +145,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       color: AppTheme.brand600,
                       onRefresh: () =>
                           context.read<DataProvider>().fetchProjects(),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                        itemCount: data.projects.length,
-                        itemBuilder: (_, i) =>
-                            _ProjectCard(project: data.projects[i]),
+                      child: CardList(
+                        children: [
+                          for (final p in data.projects)
+                            _ProjectCard(project: p),
+                        ],
                       ),
                     ),
     );
@@ -165,7 +164,6 @@ class _ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -241,59 +239,43 @@ class _ProjectCard extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.slate200,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+    showAppSheet(
+      context,
+      (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(project.name,
+                    style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.slate900,
+                        letterSpacing: -0.3)),
               ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(project.name,
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.slate900,
-                          letterSpacing: -0.3)),
-                ),
-                StatusBadge(status: project.status),
-              ],
-            ),
-            if (project.description != null) ...[
-              const SizedBox(height: 12),
-              Text(project.description!,
-                  style: const TextStyle(
-                      color: AppTheme.slate500, fontSize: 13.5, height: 1.45)),
+              StatusBadge(status: project.status),
             ],
-            const SizedBox(height: 14),
-            _DetailRow(
-                icon: Icons.calendar_today_outlined,
-                label: context.trOnce('Bắt đầu: {date}', {'date': project.startDate})),
-            if (project.endDate != null)
-              _DetailRow(
-                  icon: Icons.event_outlined,
-                  label: context.trOnce('Kết thúc: {date}', {'date': project.endDate!})),
+          ),
+          if (project.description != null) ...[
+            const SizedBox(height: 12),
+            Text(project.description!,
+                style: const TextStyle(
+                    color: AppTheme.slate500, fontSize: 13.5, height: 1.45)),
           ],
-        ),
+          const SizedBox(height: 14),
+          _DetailRow(
+              icon: Icons.calendar_today_outlined,
+              label: context
+                  .trOnce('Bắt đầu: {date}', {'date': project.startDate})),
+          if (project.endDate != null)
+            _DetailRow(
+                icon: Icons.event_outlined,
+                label: context
+                    .trOnce('Kết thúc: {date}', {'date': project.endDate!})),
+        ],
       ),
     );
   }
@@ -322,8 +304,8 @@ class _DetailRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(label,
-                style: const TextStyle(
-                    color: AppTheme.slate700, fontSize: 13.5)),
+                style:
+                    const TextStyle(color: AppTheme.slate700, fontSize: 13.5)),
           ),
         ],
       ),

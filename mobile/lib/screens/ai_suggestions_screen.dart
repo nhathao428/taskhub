@@ -6,6 +6,7 @@ import '../models/employee_suggestion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/aurora_background.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/responsive.dart';
 
 class AiSuggestionsScreen extends StatefulWidget {
   const AiSuggestionsScreen({super.key});
@@ -41,181 +42,183 @@ class _AiSuggestionsScreenState extends State<AiSuggestionsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.slate50,
       appBar: AppBar(title: Text(context.tr('AI Gợi ý nhân viên'))),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Hero aurora-mesh
-            Container(
-              height: 130,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: AppTheme.softShadowMd,
-              ),
-              child: Stack(
-                children: [
-                  const Positioned.fill(
-                    child: AuroraBackground(
-                      fullScreen: true,
-                      child: SizedBox.shrink(),
+      body: PageBody(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(kPagePadding, 4, kPagePadding, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                constraints: BoxConstraints(
+                    minHeight: isLandscapePhone(context) ? 96 : 116),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: AppTheme.softShadowMd,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Positioned.fill(
+                      child: AuroraBackground(
+                        fullScreen: true,
+                        child: SizedBox.shrink(),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: const Icon(Icons.auto_awesome_rounded,
+                                color: Colors.white, size: 26),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.tr('AI gợi ý nhân viên phù hợp'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  context.tr(
+                                      'Phân tích kỹ năng, hiệu suất và workload'),
+                                  style: const TextStyle(
+                                      color: Color(0xFFCBD5E1), fontSize: 12),
+                                ),
+                              ],
                             ),
                           ),
-                          child: const Icon(Icons.auto_awesome_rounded,
-                              color: Colors.white, size: 26),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.slate200),
+                  boxShadow: AppTheme.softShadow,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _titleCtrl,
+                        decoration: InputDecoration(
+                          labelText: context.tr('Tiêu đề công việc'),
+                          prefixIcon: const Icon(Icons.assignment_outlined),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.tr('AI gợi ý nhân viên phù hợp'),
-                                style: const TextStyle(
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? context.trOnce('Vui lòng nhập tiêu đề')
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _descCtrl,
+                        decoration: InputDecoration(
+                          labelText: context.tr('Mô tả (tùy chọn)'),
+                          prefixIcon: const Icon(Icons.description_outlined),
+                          alignLabelWithHint: true,
+                        ),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        icon: data.loadingSuggestions
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                  letterSpacing: -0.2,
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                context.tr('Phân tích kỹ năng, hiệu suất và workload'),
-                                style: const TextStyle(
-                                    color: Color(0xFFCBD5E1), fontSize: 12),
-                              ),
-                            ],
+                              )
+                            : const Icon(Icons.auto_awesome_rounded),
+                        label: Text(
+                          data.loadingSuggestions
+                              ? context.tr('Đang phân tích...')
+                              : context.tr('Phân tích bằng AI'),
+                        ),
+                        onPressed: data.loadingSuggestions ? null : _search,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          backgroundColor: AppTheme.brand600,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            // Form card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.slate200),
-                boxShadow: AppTheme.softShadow,
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      controller: _titleCtrl,
-                      decoration: InputDecoration(
-                        labelText: context.tr('Tiêu đề công việc'),
-                        prefixIcon: const Icon(Icons.assignment_outlined),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? context.trOnce('Vui lòng nhập tiêu đề')
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _descCtrl,
-                      decoration: InputDecoration(
-                        labelText: context.tr('Mô tả (tùy chọn)'),
-                        prefixIcon: const Icon(Icons.description_outlined),
-                        alignLabelWithHint: true,
-                      ),
-                      maxLines: 3,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      icon: data.loadingSuggestions
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.auto_awesome_rounded),
-                      label: Text(
-                        data.loadingSuggestions
-                            ? context.tr('Đang phân tích...')
-                            : context.tr('Phân tích bằng AI'),
-                      ),
-                      onPressed: data.loadingSuggestions ? null : _search,
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: AppTheme.brand600,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+              if (data.loadingSuggestions)
+                LoadingWidget(message: context.tr('AI đang phân tích...'))
+              else if (data.suggestionsError != null)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.rose500.withValues(alpha: 0.08),
+                    border: Border.all(
+                        color: AppTheme.rose500.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          color: AppTheme.rose500),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          data.suggestionsError!,
+                          style: const TextStyle(
+                              color: AppTheme.rose500, fontSize: 13),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Results
-            if (data.loadingSuggestions)
-              LoadingWidget(message: context.tr('AI đang phân tích...'))
-            else if (data.suggestionsError != null)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.rose500.withValues(alpha: 0.08),
-                  border: Border.all(
-                      color: AppTheme.rose500.withValues(alpha: 0.3)),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline_rounded,
-                        color: AppTheme.rose500),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        data.suggestionsError!,
-                        style: const TextStyle(
-                            color: AppTheme.rose500, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else if (data.suggestions.isEmpty)
-              const SizedBox.shrink()
-            else
-              ...data.suggestions.asMap().entries.map(
-                    (entry) => _SuggestionCard(
-                      suggestion: entry.value,
-                      fallbackRank: entry.key + 1,
-                    ),
+                    ],
                   ),
-          ],
+                )
+              else if (data.suggestions.isEmpty)
+                const SizedBox.shrink()
+              else
+                CardRows(
+                  children: [
+                    for (final (i, item) in data.suggestions.indexed)
+                      _SuggestionCard(suggestion: item, fallbackRank: i + 1),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -226,8 +229,7 @@ class _SuggestionCard extends StatelessWidget {
   final EmployeeSuggestion suggestion;
   final int fallbackRank;
 
-  const _SuggestionCard(
-      {required this.suggestion, required this.fallbackRank});
+  const _SuggestionCard({required this.suggestion, required this.fallbackRank});
 
   @override
   Widget build(BuildContext context) {
@@ -236,12 +238,12 @@ class _SuggestionCard extends StatelessWidget {
     final isTop = rank <= 3;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isTop ? theme.accent.withValues(alpha: 0.4) : AppTheme.slate200,
+          color:
+              isTop ? theme.accent.withValues(alpha: 0.4) : AppTheme.slate200,
           width: isTop ? 1.5 : 1,
         ),
         boxShadow: AppTheme.softShadow,
@@ -254,7 +256,6 @@ class _SuggestionCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Rank badge
                 Container(
                   width: 48,
                   height: 48,
@@ -376,17 +377,13 @@ class _SuggestionCard extends StatelessWidget {
   _RankTheme _themeFor(int rank) {
     switch (rank) {
       case 1:
-        return _RankTheme(
-            accent: AppTheme.amber500, bg: AppTheme.amber100);
+        return _RankTheme(accent: AppTheme.amber500, bg: AppTheme.amber100);
       case 2:
-        return _RankTheme(
-            accent: AppTheme.slate500, bg: AppTheme.slate100);
+        return _RankTheme(accent: AppTheme.slate500, bg: AppTheme.slate100);
       case 3:
-        return _RankTheme(
-            accent: AppTheme.sky500, bg: AppTheme.sky100);
+        return _RankTheme(accent: AppTheme.sky500, bg: AppTheme.sky100);
       default:
-        return _RankTheme(
-            accent: AppTheme.brand600, bg: AppTheme.brand50);
+        return _RankTheme(accent: AppTheme.brand600, bg: AppTheme.brand50);
     }
   }
 }

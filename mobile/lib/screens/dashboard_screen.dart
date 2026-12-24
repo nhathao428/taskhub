@@ -6,6 +6,7 @@ import '../providers/data_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/aurora_background.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/responsive.dart';
 import 'employees_screen.dart';
 import 'projects_screen.dart';
 import 'tasks_screen.dart';
@@ -22,7 +23,9 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
 
-  /// Màn hình của quản lý/admin: toàn bộ nhân viên, dự án, công việc, chấm công.
+  /// Giữ nguyên màn đang mở (vị trí cuộn, chữ đã nhập) khi xoay máy.
+  final _stackKey = GlobalKey();
+
   static const List<Widget> _managerScreens = [
     _DashboardHome(),
     EmployeesScreen(),
@@ -31,7 +34,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     AttendanceScreen(),
   ];
 
-  /// Màn hình của nhân viên: chỉ dữ liệu của chính mình (self-service).
   static const List<Widget> _employeeScreens = [
     _DashboardHome(),
     ProjectsScreen(canManage: false),
@@ -51,7 +53,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         context.read<AuthProvider>().user?.isManagerOrAdmin ?? false;
     data.fetchProjects();
     if (isManager) {
-      // Quản lý: toàn bộ nhân viên + công việc + chấm công.
       data.fetchEmployees();
       data.fetchTasks();
       data.fetchAttendance();
@@ -100,8 +101,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     ];
 
+    final stack = IndexedStack(key: _stackKey, index: index, children: screens);
+
+    // Xoay ngang thì thanh dưới chiếm gần 1/4 chiều cao, nên chuyển menu sang
+    // cạnh trái.
+    if (isLandscapePhone(context)) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _SideNav(
+              items: items,
+              index: index,
+              onTap: (i) => setState(() => _currentIndex = i),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: true,
+                child: stack,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
-      body: IndexedStack(index: index, children: screens),
+      body: stack,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -118,6 +144,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
           unselectedItemColor: AppTheme.slate400,
           elevation: 0,
           items: items,
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNav extends StatelessWidget {
+  final List<BottomNavigationBarItem> items;
+  final int index;
+  final ValueChanged<int> onTap;
+  const _SideNav(
+      {required this.items, required this.index, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: AppTheme.slate200)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: SizedBox(
+          width: 84,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      _item(items[i], i == index, () => onTap(i)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(BottomNavigationBarItem item, bool selected, VoidCallback tap) {
+    final color = selected ? AppTheme.brand600 : AppTheme.slate400;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkResponse(
+        onTap: tap,
+        radius: 40,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconTheme(
+                data: IconThemeData(color: color, size: 24),
+                child: selected ? item.activeIcon : item.icon,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.label ?? '',
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11.5,
+                  height: 1.2,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -150,10 +251,8 @@ class _DashboardHome extends StatelessWidget {
         data.attendance.where((a) => a.date.startsWith(monthPrefix)).length;
 
     final totalTasks = data.tasks.length;
-    final doneTasks =
-        data.tasks.where((t) => t.status == 'completed').length;
-    final pendingTasks =
-        data.tasks.where((t) => t.status == 'pending').length;
+    final doneTasks = data.tasks.where((t) => t.status == 'completed').length;
+    final pendingTasks = data.tasks.where((t) => t.status == 'pending').length;
     final inProgressTasks =
         data.tasks.where((t) => t.status == 'in_progress').length;
     final pct = totalTasks > 0 ? (doneTasks * 100 ~/ totalTasks) : 0;
@@ -163,7 +262,6 @@ class _DashboardHome extends StatelessWidget {
       appBar: AppBar(
         title: Text(context.tr('Bảng điều khiển')),
         actions: [
-          // Toggle ngôn ngữ vi ↔ en (Principle III: UX consistency)
           IconButton(
             tooltip: context.tr('Đổi ngôn ngữ'),
             icon: Text(
@@ -195,8 +293,7 @@ class _DashboardHome extends StatelessWidget {
               tooltip: context.tr('AI Gợi ý'),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (_) => const AiSuggestionsScreen()),
+                MaterialPageRoute(builder: (_) => const AiSuggestionsScreen()),
               ),
             ),
           PopupMenuButton<String>(
@@ -204,8 +301,8 @@ class _DashboardHome extends StatelessWidget {
             onSelected: (v) {
               if (v == 'logout') context.read<AuthProvider>().logout();
             },
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'logout',
@@ -239,98 +336,108 @@ class _DashboardHome extends StatelessWidget {
                   ],
                 ]);
               },
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _HeroCard(
-                    title: context.tr(
-                        isManager ? 'Tổng quan hệ thống' : 'Công việc của tôi'),
-                    username: auth.user?.username ?? '',
-                    totalTasks: totalTasks,
-                    doneTasks: doneTasks,
-                    pct: pct,
-                  ),
-                  const SizedBox(height: 16),
-                  // Stats grid — khác nhau giữa quản lý và nhân viên.
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.45,
-                    children: isManager
-                        ? [
-                            _StatCard(
-                              icon: Icons.people_rounded,
-                              color: AppTheme.brand600,
-                              bgColor: AppTheme.brand50,
-                              title: context.tr('Nhân viên'),
-                              value: '${data.employees.length}',
-                            ),
-                            _StatCard(
-                              icon: Icons.folder_rounded,
-                              color: AppTheme.sky500,
-                              bgColor: AppTheme.sky100,
-                              title: context.tr('Dự án'),
-                              value: '${data.projects.length}',
-                            ),
-                            _StatCard(
-                              icon: Icons.checklist_rounded,
-                              color: AppTheme.emerald500,
-                              bgColor: AppTheme.emerald100,
-                              title: context.tr('Công việc'),
-                              value: '${data.tasks.length}',
-                            ),
-                            _StatCard(
-                              icon: Icons.access_time_filled_rounded,
-                              color: AppTheme.amber500,
-                              bgColor: AppTheme.amber100,
-                              title: context.tr('Chấm công hôm nay'),
-                              value: '$attendanceToday',
-                            ),
-                          ]
-                        : [
-                            _StatCard(
-                              icon: Icons.hourglass_empty_rounded,
-                              color: AppTheme.amber500,
-                              bgColor: AppTheme.amber100,
-                              title: context.tr('Chờ xử lý'),
-                              value: '$pendingTasks',
-                            ),
-                            _StatCard(
-                              icon: Icons.play_arrow_rounded,
-                              color: AppTheme.brand600,
-                              bgColor: AppTheme.brand50,
-                              title: context.tr('Đang làm'),
-                              value: '$inProgressTasks',
-                            ),
-                            _StatCard(
-                              icon: Icons.task_alt_rounded,
-                              color: AppTheme.emerald500,
-                              bgColor: AppTheme.emerald100,
-                              title: context.tr('Hoàn thành'),
-                              value: '$doneTasks',
-                            ),
-                            _StatCard(
-                              icon: Icons.event_available_rounded,
-                              color: AppTheme.sky500,
-                              bgColor: AppTheme.sky100,
-                              title: context.tr('Chấm công tháng này'),
-                              value: '$attendanceThisMonth',
-                            ),
-                          ],
-                  ),
-                  const SizedBox(height: 16),
-                  _TaskBreakdownCard(tasks: data.tasks),
-                ],
+              child: PageBody(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                      kPagePadding, 4, kPagePadding, kPagePadding),
+                  children: [
+                    _HeroCard(
+                      title: context.tr(isManager
+                          ? 'Tổng quan hệ thống'
+                          : 'Công việc của tôi'),
+                      username: auth.user?.username ?? '',
+                      totalTasks: totalTasks,
+                      doneTasks: doneTasks,
+                      pct: pct,
+                    ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, box) => GridView(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: box.maxWidth >= 480 ? 4 : 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          // Cao cố định (theo cỡ chữ của máy) để bốn thẻ luôn bằng
+                          // nhau, không giãn theo bề rộng màn.
+                          mainAxisExtent:
+                              64 + MediaQuery.textScalerOf(context).scale(44),
+                        ),
+                        children: isManager
+                            ? [
+                                _StatCard(
+                                  icon: Icons.people_rounded,
+                                  color: AppTheme.brand600,
+                                  bgColor: AppTheme.brand50,
+                                  title: context.tr('Nhân viên'),
+                                  value: '${data.employees.length}',
+                                ),
+                                _StatCard(
+                                  icon: Icons.folder_rounded,
+                                  color: AppTheme.sky500,
+                                  bgColor: AppTheme.sky100,
+                                  title: context.tr('Dự án'),
+                                  value: '${data.projects.length}',
+                                ),
+                                _StatCard(
+                                  icon: Icons.checklist_rounded,
+                                  color: AppTheme.emerald500,
+                                  bgColor: AppTheme.emerald100,
+                                  title: context.tr('Công việc'),
+                                  value: '${data.tasks.length}',
+                                ),
+                                _StatCard(
+                                  icon: Icons.access_time_filled_rounded,
+                                  color: AppTheme.amber500,
+                                  bgColor: AppTheme.amber100,
+                                  title: context.tr('Chấm công hôm nay'),
+                                  value: '$attendanceToday',
+                                ),
+                              ]
+                            : [
+                                _StatCard(
+                                  icon: Icons.hourglass_empty_rounded,
+                                  color: AppTheme.amber500,
+                                  bgColor: AppTheme.amber100,
+                                  title: context.tr('Chờ xử lý'),
+                                  value: '$pendingTasks',
+                                ),
+                                _StatCard(
+                                  icon: Icons.play_arrow_rounded,
+                                  color: AppTheme.brand600,
+                                  bgColor: AppTheme.brand50,
+                                  title: context.tr('Đang làm'),
+                                  value: '$inProgressTasks',
+                                ),
+                                _StatCard(
+                                  icon: Icons.task_alt_rounded,
+                                  color: AppTheme.emerald500,
+                                  bgColor: AppTheme.emerald100,
+                                  title: context.tr('Hoàn thành'),
+                                  value: '$doneTasks',
+                                ),
+                                _StatCard(
+                                  icon: Icons.event_available_rounded,
+                                  color: AppTheme.sky500,
+                                  bgColor: AppTheme.sky100,
+                                  title: context.tr('Chấm công tháng này'),
+                                  value: '$attendanceThisMonth',
+                                ),
+                              ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _TaskBreakdownCard(tasks: data.tasks),
+                  ],
+                ),
               ),
             ),
     );
   }
 }
 
-/// Hero gradient mesh dạng "aurora" — giống hero Dashboard.jsx web.
 class _HeroCard extends StatelessWidget {
   final String title;
   final String username;
@@ -348,22 +455,23 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 168,
+      // Chiều cao tối thiểu: cỡ chữ hệ thống lớn thì thẻ cao thêm, không tràn.
+      constraints:
+          BoxConstraints(minHeight: isLandscapePhone(context) ? 120 : 152),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         boxShadow: AppTheme.softShadowMd,
       ),
       child: Stack(
+        alignment: Alignment.center,
         children: [
-          // Aurora background mạnh hơn so với fullscreen mode
           const Positioned.fill(
             child: AuroraBackground(
               fullScreen: true,
               child: SizedBox.shrink(),
             ),
           ),
-          // Nội dung
           Padding(
             padding: const EdgeInsets.all(18),
             child: Row(
@@ -384,8 +492,10 @@ class _HeroCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        context.tr('Xin chào, {name}!',
-                            {'name': username.isEmpty ? context.tr('bạn') : username}),
+                        context.tr('Xin chào, {name}!', {
+                          'name':
+                              username.isEmpty ? context.tr('bạn') : username
+                        }),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 13,
@@ -403,10 +513,9 @@ class _HeroCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Hoàn thành % pill
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(16),
@@ -415,6 +524,7 @@ class _HeroCard extends StatelessWidget {
                     ),
                   ),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -485,7 +595,6 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Tiêu đề dài (vd "CHẤM CÔNG HÔM NAY") phải co lại, nếu không
@@ -539,6 +648,23 @@ class _TaskBreakdownCard extends StatelessWidget {
     final pending = tasks.where((t) => t.status == 'pending').length;
     final progress = tasks.where((t) => t.status == 'in_progress').length;
     final done = tasks.where((t) => t.status == 'completed').length;
+    final rows = [
+      _TaskStatusRow(
+          label: context.tr('Chờ xử lý'),
+          count: pending,
+          color: AppTheme.amber500,
+          bgColor: AppTheme.amber100),
+      _TaskStatusRow(
+          label: context.tr('Đang thực hiện'),
+          count: progress,
+          color: AppTheme.brand600,
+          bgColor: AppTheme.brand50),
+      _TaskStatusRow(
+          label: context.tr('Hoàn thành'),
+          count: done,
+          color: AppTheme.emerald500,
+          bgColor: AppTheme.emerald100),
+    ];
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -564,34 +690,33 @@ class _TaskBreakdownCard extends StatelessWidget {
                     color: AppTheme.brand600, size: 18),
               ),
               const SizedBox(width: 10),
-              Text(
-                context.tr('Phân bố trạng thái công việc'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: AppTheme.slate900,
+              Expanded(
+                child: Text(
+                  context.tr('Phân bố trạng thái công việc'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: AppTheme.slate900,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          _TaskStatusRow(
-              label: context.tr('Chờ xử lý'),
-              count: pending,
-              color: AppTheme.amber500,
-              bgColor: AppTheme.amber100),
-          const SizedBox(height: 8),
-          _TaskStatusRow(
-              label: context.tr('Đang thực hiện'),
-              count: progress,
-              color: AppTheme.brand600,
-              bgColor: AppTheme.brand50),
-          const SizedBox(height: 8),
-          _TaskStatusRow(
-              label: context.tr('Hoàn thành'),
-              count: done,
-              color: AppTheme.emerald500,
-              bgColor: AppTheme.emerald100),
+          if (isLandscapePhone(context))
+            Row(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: rows[i]),
+                ],
+              ],
+            )
+          else
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              rows[i],
+            ],
         ],
       ),
     );
@@ -638,8 +763,7 @@ class _TaskStatusRow extends StatelessWidget {
             ),
           ),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(999),
