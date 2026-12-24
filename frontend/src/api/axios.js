@@ -9,7 +9,6 @@ const baseURL = rawBase
   ? (/^https?:\/\//.test(rawBase) ? rawBase : `https://${rawBase}`)
   : 'http://localhost:5000'
 
-// Adapter mặc định của axios (xhr/http/fetch)
 const realAdapter = axios.getAdapter(axios.defaults.adapter)
 
 function isDemoMode() {

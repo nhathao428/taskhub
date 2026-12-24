@@ -60,8 +60,6 @@ class TaskControllerTest {
         return t;
     }
 
-    // ----- Authorization gate (URL-pattern rules from SecurityFilterChain) -----
-
     // RestAuthenticationEntryPoint trả 401 cho request thiếu/hỏng JWT — semantics
     // REST đúng chuẩn (401 = "authenticate", 403 = "đã auth nhưng cấm").
     @Test
@@ -80,8 +78,6 @@ class TaskControllerTest {
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isForbidden());
     }
-
-    // ----- Happy path -----
 
     @Test
     @WithMockUser(roles = "MANAGER")

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Khối "chưa có dữ liệu" — icon + dòng chữ.
 class EmptyView extends StatelessWidget {
   final String text;
   const EmptyView(this.text, {super.key});

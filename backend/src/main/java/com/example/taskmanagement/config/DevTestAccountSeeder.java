@@ -42,7 +42,6 @@ public class DevTestAccountSeeder implements ApplicationRunner {
         this.seedPassword = seedPassword;
     }
 
-    /** Tài khoản test: (username, email, role). */
     private record SeedAccount(String username, String email, String role) {}
 
     private static final List<SeedAccount> ACCOUNTS = List.of(

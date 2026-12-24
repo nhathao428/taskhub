@@ -3,7 +3,6 @@ import api from '../api/axios'
 
 const AuthContext = createContext(null)
 
-// Tài khoản giả lập cho chế độ dùng thử — hiển thị giao diện cấp quản lý.
 const DEMO_USER = { username: 'Khách dùng thử', email: '', role: 'MANAGER' }
 
 export function AuthProvider({ children }) {
@@ -59,7 +58,6 @@ export function AuthProvider({ children }) {
     return response.data.data
   }
 
-  // Bước 2: đặt mật khẩu mới bằng email + mã OTP nhận ở bước 1.
   const resetPassword = async (email, otp, newPassword) => {
     const response = await api.post('/api/auth/reset-password', { email, otp, newPassword })
     return response.data
@@ -74,7 +72,6 @@ export function AuthProvider({ children }) {
   }
 
   const isAuthenticated = !!token
-  // Trong chế độ demo (chưa đăng nhập), dùng tài khoản giả lập.
   const effectiveUser = isAuthenticated ? user : (isDemo ? DEMO_USER : user)
 
   return (

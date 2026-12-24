@@ -210,7 +210,6 @@ public class AttendanceService {
         }
     }
 
-    /** Self check-out: closes today's open check-in for the authenticated employee. */
     @Transactional
     @CacheEvict(value = "attendance", allEntries = true)
     public Attendance checkOutSelf(Authentication auth, CheckInLocationRequest loc) {
@@ -249,13 +248,11 @@ public class AttendanceService {
      */
     private void applyLocation(Attendance a, CheckInLocationRequest loc) {
         if (loc == null || loc.latitude() == null || loc.longitude() == null) {
-            // Không có GPS -> đẩy lên review.
             a.setReviewStatus(Attendance.ReviewStatus.PENDING_REVIEW);
             return;
         }
         a.setIsMocked(Boolean.TRUE.equals(loc.isMocked()));
 
-        // Mock location => bắt buộc review.
         if (Boolean.TRUE.equals(loc.isMocked())) {
             a.setReviewStatus(Attendance.ReviewStatus.PENDING_REVIEW);
             return;
@@ -264,7 +261,6 @@ public class AttendanceService {
         Optional<GeofenceService.Match> match = geofenceService
                 .findNearestActive(loc.latitude(), loc.longitude());
         if (match.isEmpty()) {
-            // Chưa có office nào active -> review.
             a.setReviewStatus(Attendance.ReviewStatus.PENDING_REVIEW);
             return;
         }
@@ -276,7 +272,6 @@ public class AttendanceService {
                 : Attendance.ReviewStatus.PENDING_REVIEW);
     }
 
-    /** Manager duyệt hoặc từ chối 1 bản ghi đang PENDING_REVIEW. */
     @Transactional
     @CacheEvict(value = "attendance", allEntries = true)
     public Attendance review(Long attendanceId, Attendance.ReviewStatus newStatus) {
@@ -289,7 +284,6 @@ public class AttendanceService {
         return attendanceRepository.save(a);
     }
 
-    /** Returns attendance history for the currently authenticated employee. */
     @Transactional(readOnly = true)
     public List<Attendance> getMyAttendance(Authentication auth) {
         Employee me = currentUserService.getCurrentEmployee(auth);

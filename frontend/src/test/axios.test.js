@@ -7,7 +7,6 @@ describe('axios instance — JWT interceptor', () => {
   beforeEach(() => {
     // Stub window.location vì 401 handler gán window.location.href = '/login'.
     // Nếu không stub, jsdom mutate location thật → test sau có thể thấy state bị "ô nhiễm".
-    // (localStorage clear đã có ở setup.js afterEach toàn cục.)
     originalLocation = window.location
     delete window.location
     window.location = { href: '' }
@@ -70,7 +69,6 @@ describe('axios instance — demo mode adapter', () => {
     sessionStorage.setItem('demo', '1')
 
     const response = await api.get('/api/tasks')
-    // Demo data is canned — must return a successful axios-shaped response.
     expect(response.status).toBe(200)
     expect(response.data).toBeDefined()
   })
@@ -78,7 +76,6 @@ describe('axios instance — demo mode adapter', () => {
   it('blocks non-GET requests in demo mode with isDemoBlock', async () => {
     sessionStorage.setItem('demo', '1')
 
-    // POST/PUT/DELETE trên demo → reject với isDemoBlock=true (yêu cầu đăng nhập).
     await expect(api.post('/api/tasks', { title: 'demo' }))
       .rejects.toMatchObject({ isDemoBlock: true, response: { status: 403 } })
   })

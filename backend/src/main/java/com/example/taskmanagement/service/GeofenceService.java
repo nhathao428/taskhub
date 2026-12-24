@@ -29,10 +29,8 @@ public class GeofenceService {
         return EARTH_RADIUS_METERS * c;
     }
 
-    /** Kết quả khi đánh giá một điểm GPS đối với danh sách office active. */
     public record Match(OfficeLocation office, double distanceMeters, boolean withinRadius) {}
 
-    /** Tìm office gần nhất với (lat, lng) trong các office ACTIVE. */
     public Optional<Match> findNearestActive(double lat, double lng) {
         List<OfficeLocation> offices = officeRepository
                 .findAllByStatusOrderByNameAsc(OfficeLocation.Status.ACTIVE);

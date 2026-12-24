@@ -15,7 +15,6 @@ public interface AttendanceFaceCaptureRepository extends JpaRepository<Attendanc
 
     Optional<AttendanceFaceCapture> findByAttendanceAttendanceId(Long attendanceId);
 
-    /** Job dọn dẹp: xoá ảnh quá hạn lưu trữ. */
     @Modifying
     @Query("DELETE FROM AttendanceFaceCapture c WHERE c.expiresAt < :now")
     int deleteExpired(@Param("now") LocalDateTime now);

@@ -89,7 +89,6 @@ public class EmployeeService {
         employeeRepository.deleteById(id);
     }
 
-    /** Returns the Employee profile linked to the currently authenticated user. */
     @Transactional(readOnly = true)
     public Employee getMyProfile(Authentication auth) {
         return currentUserService.getCurrentEmployee(auth);

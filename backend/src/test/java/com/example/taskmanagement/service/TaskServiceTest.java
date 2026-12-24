@@ -80,7 +80,6 @@ class TaskServiceTest {
         return t;
     }
 
-    /** getAllTasks (MANAGER) → trả về danh sách đúng size */
     @Test
     void testGetAllTasks() {
         Task task1 = new Task();
@@ -96,7 +95,6 @@ class TaskServiceTest {
         verify(taskRepository).findAll();
     }
 
-    /** getTaskById với id tồn tại (MANAGER) → trả về Task đúng */
     @Test
     void testGetTaskById_Found() {
         Task task = new Task();
@@ -111,7 +109,6 @@ class TaskServiceTest {
         assertEquals("My Task", result.getTitle());
     }
 
-    /** getTaskById với id không tồn tại → ném ResourceNotFoundException */
     @Test
     void testGetTaskById_NotFound() {
         when(taskRepository.findById(99L)).thenReturn(Optional.empty());
@@ -120,7 +117,6 @@ class TaskServiceTest {
                 () -> taskService.getTaskById(99L, managerAuth()));
     }
 
-    /** createTask không có project/assignee → save() được gọi */
     @Test
     void testCreateTask_Simple() {
         CreateTaskRequest request = new CreateTaskRequest(
@@ -140,7 +136,6 @@ class TaskServiceTest {
         verify(taskRepository).save(any(Task.class));
     }
 
-    /** deleteTask → deleteById được gọi với đúng id */
     @Test
     void testDeleteTask() {
         when(taskRepository.existsById(1L)).thenReturn(true);
@@ -151,7 +146,6 @@ class TaskServiceTest {
         verify(taskRepository).deleteById(1L);
     }
 
-    /** EMPLOYEE: getAllTasks gọi repository pushdown query với (employeeId, group). */
     @Test
     void testGetAllTasks_EmployeeFiltersOutOtherGroups() {
         Employee me = employee(10L, "alpha");
@@ -170,7 +164,6 @@ class TaskServiceTest {
         verify(taskRepository, never()).findAll();
     }
 
-    /** EMPLOYEE: getTaskById trên task assignedTo mình → OK */
     @Test
     void testGetTaskById_EmployeeAssignedToMe_OK() {
         Employee me = employee(10L, "alpha");
@@ -183,7 +176,6 @@ class TaskServiceTest {
         assertSame(task, result);
     }
 
-    /** EMPLOYEE: getTaskById trên task cùng project group → OK */
     @Test
     void testGetTaskById_EmployeeSameGroup_OK() {
         Employee me = employee(10L, "alpha");
@@ -196,7 +188,6 @@ class TaskServiceTest {
         assertSame(task, result);
     }
 
-    /** EMPLOYEE: getTaskById trên task khác group, không phải mình → AccessDenied */
     @Test
     void testGetTaskById_EmployeeOtherGroup_AccessDenied() {
         Employee me = employee(10L, "alpha");
@@ -209,7 +200,6 @@ class TaskServiceTest {
                 () -> taskService.getTaskById(1L, employeeAuth()));
     }
 
-    /** EMPLOYEE: getTaskById trên task không có project và không có assignee → AccessDenied */
     @Test
     void testGetTaskById_EmployeeOrphanTask_AccessDenied() {
         Employee me = employee(10L, "alpha");
@@ -223,7 +213,6 @@ class TaskServiceTest {
                 () -> taskService.getTaskById(1L, employeeAuth()));
     }
 
-    /** EMPLOYEE không có group: gọi pushdown query với group=null (chỉ assignedTo mình). */
     @Test
     void testGetAllTasks_EmployeeWithoutGroup_OnlyAssignedTasks() {
         Employee me = employee(10L, null);

@@ -74,7 +74,6 @@ export default function FaceCapture({
     }
   }
 
-  /** Chụp 1 khung hình hiện tại thành JPEG base64 (bỏ tiền tố data URI). */
   const grabFrame = () => {
     const video = videoRef.current
     const canvas = canvasRef.current

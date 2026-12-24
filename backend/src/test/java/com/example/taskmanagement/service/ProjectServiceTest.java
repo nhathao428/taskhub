@@ -58,7 +58,6 @@ class ProjectServiceTest {
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_EMPLOYEE")));
     }
 
-    /** MANAGER getAllProjects → trả về tất cả projects */
     @Test
     void testGetAllProjects_Manager_ReturnsAll() {
         Project p1 = new Project(); p1.setName("P1"); p1.setGroup("GroupA");
@@ -72,7 +71,6 @@ class ProjectServiceTest {
         verify(projectRepository, never()).findByGroup(any());
     }
 
-    /** ADMIN getAllProjects → trả về tất cả projects */
     @Test
     void testGetAllProjects_Admin_ReturnsAll() {
         Project p1 = new Project(); p1.setName("P1"); p1.setGroup("GroupA");
@@ -84,7 +82,6 @@ class ProjectServiceTest {
         verify(projectRepository).findAll();
     }
 
-    /** EMPLOYEE getAllProjects → chỉ trả về projects cùng group */
     @Test
     void testGetAllProjects_Employee_FiltersToOwnGroup() {
         String username = "emp1";
@@ -105,7 +102,6 @@ class ProjectServiceTest {
         verify(projectRepository, never()).findAll();
     }
 
-    /** EMPLOYEE với no group → trả về danh sách rỗng */
     @Test
     void testGetAllProjects_Employee_NoGroup_ReturnsEmpty() {
         String username = "emp2";
@@ -122,7 +118,6 @@ class ProjectServiceTest {
         verify(projectRepository, never()).findAll();
     }
 
-    /** EMPLOYEE getProjectById với project cùng group → trả về project */
     @Test
     void testGetProjectById_Employee_SameGroup_Returns() {
         String username = "emp1";
@@ -141,7 +136,6 @@ class ProjectServiceTest {
         assertEquals("P1", result.getName());
     }
 
-    /** EMPLOYEE getProjectById với project khác group → ném ResourceNotFoundException */
     @Test
     void testGetProjectById_Employee_DifferentGroup_ThrowsNotFound() {
         String username = "emp1";
@@ -156,7 +150,6 @@ class ProjectServiceTest {
                 () -> projectService.getProjectById(99L, employeeAuth(username)));
     }
 
-    /** EMPLOYEE getProjectById khi chưa có group → ném AccessDeniedException */
     @Test
     void testGetProjectById_Employee_NoGroup_ThrowsAccessDenied() {
         String username = "emp3";

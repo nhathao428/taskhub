@@ -4,7 +4,6 @@ import { useAuth } from '../context/AuthContext'
 
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, isDemo, user } = useAuth()
-  // Chưa đăng nhập và cũng không ở chế độ dùng thử → về trang đăng nhập.
   if (!isAuthenticated && !isDemo) {
     return <Navigate to="/login" replace />
   }

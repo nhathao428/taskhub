@@ -53,8 +53,6 @@ class AuthControllerTest {
         return new AuthResponse("jwt-token-here", "haonguyen", "hao@example.com", "EMPLOYEE");
     }
 
-    // ----- /api/auth/** is permitAll: must reach controller without token -----
-
     @Test
     void login_returns200_whenValidCredentials() throws Exception {
         when(userService.login(any(LoginRequest.class))).thenReturn(sampleAuthResponse());
@@ -110,8 +108,6 @@ class AuthControllerTest {
                         .content(body))
                 .andExpect(status().isBadRequest());
     }
-
-    // ----- Quên mật khẩu -----
 
     @Test
     void forgotPassword_returns200_withGenericMessage() throws Exception {

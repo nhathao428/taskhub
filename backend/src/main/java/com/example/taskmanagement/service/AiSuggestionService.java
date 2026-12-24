@@ -178,7 +178,6 @@ public class AiSuggestionService {
         String stripped = raw.length() > MAX_FIELD_LENGTH
                 ? raw.substring(0, MAX_FIELD_LENGTH)
                 : raw;
-        // Newline/tab/CR → space; xoá control chars khác
         stripped = stripped.replaceAll("[\\r\\n\\t]+", " ")
                            .replaceAll("\\p{Cntrl}", "");
         // Block các marker dễ bị abuse để giả lập section của prompt
@@ -190,7 +189,6 @@ public class AiSuggestionService {
         stripped = CREDIT_CARD.matcher(stripped).replaceAll("[CARD]");
         stripped = VN_PHONE.matcher(stripped).replaceAll("[PHONE]");
         stripped = VN_CCCD.matcher(stripped).replaceAll("[ID]");
-        // Trim trắng + giới hạn độ dài để cap input
         stripped = stripped.trim();
         if (stripped.length() > MAX_FIELD_LENGTH) {
             stripped = stripped.substring(0, MAX_FIELD_LENGTH) + "…";
@@ -210,7 +208,6 @@ public class AiSuggestionService {
         }
     }
 
-    /** Aggregates per-employee historical stats: task progress, completion timing, attendance. */
     private Map<Long, EmployeeStats> collectStats(List<Employee> employees) {
         List<Long> employeeIds = employees.stream().map(Employee::getEmployeeId).toList();
 

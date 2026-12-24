@@ -199,7 +199,6 @@ const Map<String, String> en = {
   'Kỹ năng phù hợp': 'Matching skills',
 };
 
-/// Thay placeholder {key} trong [template] bằng giá trị từ [params].
 String _interpolate(String template, Map<String, Object?> params) {
   if (params.isEmpty) return template;
   var out = template;
@@ -209,7 +208,6 @@ String _interpolate(String template, Map<String, Object?> params) {
   return out;
 }
 
-/// Trả về bản dịch của [key] theo [locale]. Mặc định fallback về key gốc.
 String translate(String locale, String key, [Map<String, Object?> params = const {}]) {
   if (locale == 'vi') return _interpolate(key, params);
   final translated = en[key];

@@ -121,7 +121,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/face/me").hasAnyRole("EMPLOYEE", "MANAGER", "ADMIN")
                 // Ảnh check-in nghi vấn là dữ liệu sinh trắc học của NGƯỜI KHÁC -> chỉ quản lý.
                 .requestMatchers(HttpMethod.GET, "/api/face/capture/**").hasAnyRole("MANAGER", "ADMIN")
-                // Xoá đăng ký của nhân viên bất kỳ -> chỉ quản lý.
                 .requestMatchers(HttpMethod.DELETE, "/api/face/**").hasAnyRole("MANAGER", "ADMIN")
 
                 // Office locations: mọi user xem được (cần để hiển thị bản đồ check-in);
@@ -132,14 +131,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/office-locations/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/office-locations/**").hasAnyRole("MANAGER", "ADMIN")
 
-                // Manager review pending attendance
                 .requestMatchers(HttpMethod.PATCH, "/api/attendance/*/review").hasAnyRole("MANAGER", "ADMIN")
 
-                // EMPLOYEE: read-only on projects and tasks; everything else requires higher role
                 .requestMatchers(HttpMethod.GET, "/api/projects/**").hasAnyRole("EMPLOYEE", "MANAGER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/tasks/**").hasAnyRole("EMPLOYEE", "MANAGER", "ADMIN")
 
-                // Write operations on projects/tasks/employees/attendance/suggestions require MANAGER or ADMIN
                 .requestMatchers(HttpMethod.POST, "/api/projects/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/projects/**").hasAnyRole("MANAGER", "ADMIN")
@@ -154,7 +150,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/attendance/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers("/api/suggestions/**").hasAnyRole("MANAGER", "ADMIN")
 
-                // Quản lý tài khoản & phân quyền: chỉ ADMIN
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
 
                 .anyRequest().authenticated();

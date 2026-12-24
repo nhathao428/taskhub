@@ -145,14 +145,12 @@ public class TaskService {
         taskRepository.deleteById(id);
     }
 
-    /** Returns all tasks assigned to the currently authenticated employee. */
     @Transactional(readOnly = true)
     public List<Task> getMyTasks(Authentication auth) {
         Employee me = currentUserService.getCurrentEmployee(auth);
         return taskRepository.findByAssignedToEmployeeId(me.getEmployeeId());
     }
 
-    /** Allows an employee to update the status of a task assigned to them. */
     @Transactional
     @CacheEvict(value = "tasks", allEntries = true)
     public Task updateMyTaskStatus(Long taskId, String newStatus, Authentication auth) {

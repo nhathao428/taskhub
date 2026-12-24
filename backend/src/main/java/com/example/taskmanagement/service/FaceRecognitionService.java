@@ -81,14 +81,9 @@ public class FaceRecognitionService {
         this.restClient = RestClient.create();
     }
 
-    /** Tính năng chỉ dùng được khi đã cấu hình khoá mã hoá. */
     public boolean isEnabled() {
         return crypto.isConfigured();
     }
-
-    // ------------------------------------------------------------------
-    // Đăng ký (enroll)
-    // ------------------------------------------------------------------
 
     /**
      * Đăng ký khuôn mặt cho nhân viên từ nhiều ảnh.
@@ -160,11 +155,6 @@ public class FaceRecognitionService {
         });
     }
 
-    // ------------------------------------------------------------------
-    // Xác thực (verify)
-    // ------------------------------------------------------------------
-
-    /** Kết quả so khớp khuôn mặt cho 1 lần check-in. */
     public record VerifyResult(boolean matched, double similarity, String message) {}
 
     /**
@@ -219,11 +209,6 @@ public class FaceRecognitionService {
         return captureRetentionDays;
     }
 
-    // ------------------------------------------------------------------
-    // Lưu ảnh của lần check-in bị nghi vấn (để quản lý đối chiếu bằng mắt)
-    // ------------------------------------------------------------------
-
-    /** Lý do một ảnh được giữ lại. */
     public enum CaptureReason { FACE_MISMATCH, LIVENESS_FAILED }
 
     /**
@@ -273,7 +258,6 @@ public class FaceRecognitionService {
         return crypto.decryptBytes(capture.getImageEncrypted());
     }
 
-    /** Bỏ tiền tố data URI nếu có rồi decode base64 về bytes. */
     private static byte[] decodeImage(String imageBase64) {
         String raw = imageBase64.trim();
         int comma = raw.indexOf(',');
@@ -286,10 +270,6 @@ public class FaceRecognitionService {
     public double getThreshold() {
         return threshold;
     }
-
-    // ------------------------------------------------------------------
-    // Gọi service Python
-    // ------------------------------------------------------------------
 
     /** Trả về embedding, hoặc null nếu service báo không tìm thấy khuôn mặt trong ảnh. */
     private float[] extractEmbedding(String imageBase64) {

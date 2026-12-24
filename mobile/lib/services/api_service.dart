@@ -15,8 +15,6 @@ class ApiService {
       String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:5000');
   static const String _tokenKey = 'jwt_token';
 
-  // ─── Token management ───────────────────────────────────────────────────────
-
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
@@ -51,8 +49,6 @@ class ApiService {
   /// Gọi khi một request CẦN xác thực bị backend trả 401 (token hết hạn hoặc
   /// bị thu hồi). AuthProvider đăng ký để tự đăng xuất.
   static void Function()? onUnauthorized;
-
-  // ─── HTTP helpers ────────────────────────────────────────────────────────────
 
   /// Client chung: có timeout và đổi lỗi mạng thành thông báo dễ hiểu,
   /// không lộ chi tiết kỹ thuật (địa chỉ server, errno...) ra UI.
@@ -101,8 +97,6 @@ class ApiService {
     throw ApiException(errorMsg.toString(), response.statusCode);
   }
 
-  // ─── Auth ────────────────────────────────────────────────────────────────────
-
   static Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await _http.post(
       Uri.parse('$_baseUrl/api/auth/login'),
@@ -129,8 +123,6 @@ class ApiService {
     return _unwrap(response, requiresAuth: false) as Map<String, dynamic>;
   }
 
-  // ─── Employees ───────────────────────────────────────────────────────────────
-
   static Future<List<Employee>> getEmployees() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/employees'),
@@ -149,7 +141,6 @@ class ApiService {
     return Employee.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
 
-  /// Returns the Employee profile of the currently authenticated user.
   static Future<Employee> getMyProfile() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/employees/me'),
@@ -157,8 +148,6 @@ class ApiService {
     );
     return Employee.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
-
-  // ─── Projects ────────────────────────────────────────────────────────────────
 
   static Future<List<Project>> getProjects() async {
     final response = await _http.get(
@@ -178,8 +167,6 @@ class ApiService {
     return Project.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
 
-  // ─── Tasks ───────────────────────────────────────────────────────────────────
-
   static Future<List<Task>> getTasks() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/tasks'),
@@ -189,7 +176,6 @@ class ApiService {
     return data.map((e) => Task.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// Returns tasks assigned to the currently authenticated employee.
   static Future<List<Task>> getMyTasks() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/tasks/me'),
@@ -228,8 +214,6 @@ class ApiService {
     return Task.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
 
-  // ─── Attendance ──────────────────────────────────────────────────────────────
-
   static Future<List<Attendance>> getAttendance() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/attendance'),
@@ -239,7 +223,6 @@ class ApiService {
     return data.map((e) => Attendance.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// Returns attendance history for the currently authenticated employee.
   static Future<List<Attendance>> getMyAttendance() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/attendance/me'),
@@ -285,7 +268,6 @@ class ApiService {
     return Attendance.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
 
-  /// Lấy danh sách văn phòng (offices) – cần để hiển thị bản đồ & geofence.
   static Future<List<OfficeLocation>> getOfficeLocations({bool activeOnly = true}) async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/office-locations?activeOnly=$activeOnly'),
@@ -314,8 +296,6 @@ class ApiService {
     );
     return Attendance.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
-
-  // ─── AI Suggestions ──────────────────────────────────────────────────────────
 
   static Future<List<EmployeeSuggestion>> recommendEmployees({
     required String taskTitle,

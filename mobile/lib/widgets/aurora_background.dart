@@ -4,11 +4,6 @@ import '../theme/app_theme.dart';
 
 /// Background "aurora mesh" — slate-950 + 3 radial blob (indigo, fuchsia, sky)
 /// + grid texture mờ. Tái sử dụng cho Login, Register, Dashboard hero.
-///
-/// Cách dùng:
-/// ```dart
-/// AuroraBackground(child: ...);
-/// ```
 class AuroraBackground extends StatelessWidget {
   final Widget child;
 
@@ -27,7 +22,6 @@ class AuroraBackground extends StatelessWidget {
     return Stack(
       children: [
         if (fullScreen) const Positioned.fill(child: ColoredBox(color: AppTheme.slate950)),
-        // Indigo blob top-left
         Positioned(
           top: -120,
           left: -100,
@@ -36,7 +30,6 @@ class AuroraBackground extends StatelessWidget {
             size: 360,
           ),
         ),
-        // Fuchsia blob top-right
         Positioned(
           top: -80,
           right: -120,
@@ -45,7 +38,6 @@ class AuroraBackground extends StatelessWidget {
             size: 320,
           ),
         ),
-        // Sky blob bottom-center
         Positioned(
           bottom: -140,
           left: 40,
@@ -57,12 +49,10 @@ class AuroraBackground extends StatelessWidget {
             ),
           ),
         ),
-        // Grid texture (chỉ áp dụng cho fullscreen mode)
         if (fullScreen)
           const Positioned.fill(
             child: IgnorePointer(child: _GridTexture()),
           ),
-        // Nội dung
         child,
       ],
     );

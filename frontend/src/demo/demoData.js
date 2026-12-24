@@ -49,13 +49,11 @@ export const demoUsers = [
 
 export const DEMO_LOGIN_MSG = 'Bạn cần đăng nhập để sử dụng tính năng này.'
 
-// Trả "response" giả lập theo URL — dùng làm axios adapter khi đang ở chế độ demo.
 export function demoApiResponse(config) {
   const url = config.url || ''
   const method = (config.method || 'get').toLowerCase()
 
   if (method !== 'get') {
-    // Mọi thao tác thêm/sửa/xóa trong demo → yêu cầu đăng nhập.
     return Promise.reject({
       config,
       isDemoBlock: true,
