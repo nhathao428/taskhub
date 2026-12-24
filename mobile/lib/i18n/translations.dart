@@ -170,6 +170,18 @@ const Map<String, String> en = {
   'Đã duyệt': 'Approved',
   'Đã từ chối': 'Rejected',
   'Chờ duyệt': 'Pending review',
+  'Không có vị trí': 'No location',
+  'Lượt của bạn, cần quản lý khác duyệt':
+      'Your own record, another manager must review it',
+
+  // --- Assign tasks ---
+  'Giao việc': 'Assign',
+  'Bỏ giao': 'Unassign',
+  'Tìm nhân viên để giao': 'Find an employee to assign',
+  'Không tìm thấy nhân viên': 'No employee found',
+  'Chưa có tài khoản, sẽ không thấy việc': 'No account yet, will not see the task',
+  'Đã giao cho {name}': 'Assigned to {name}',
+  'Đã bỏ giao công việc': 'Task unassigned',
   'Khoảng cách: {m}m': 'Distance: {m}m',
   'Ngoài bán kính cho phép': 'Outside the allowed radius',
   'Trong phạm vi văn phòng': 'Within office radius',

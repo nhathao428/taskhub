@@ -195,6 +195,7 @@ service cloud.firestore {
             || request.resource.data.reviewStatus == 'PENDING_REVIEW');
 
       allow update: if isManager()
+        && resource.data.uid != request.auth.uid
         && resource.data.reviewStatus == 'PENDING_REVIEW'
         && request.resource.data.reviewStatus in ['APPROVED', 'REJECTED']
         && changedOnly(['reviewStatus']);

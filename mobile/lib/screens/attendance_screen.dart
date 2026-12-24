@@ -12,6 +12,7 @@ import '../models/office_location.dart';
 import '../providers/data_provider.dart';
 import '../services/data_source.dart';
 import '../theme/app_theme.dart';
+import '../widgets/pending_reviews.dart';
 
 class AttendanceScreen extends StatefulWidget {
   /// mine=true: nhân viên chỉ xem lịch sử chấm công của chính mình
@@ -468,6 +469,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ],
             ),
             const SizedBox(height: 20),
+
+            if (dataSource.canManageTeam) const PendingReviews(),
 
             _SectionHeader(
                 icon: Icons.today_rounded,

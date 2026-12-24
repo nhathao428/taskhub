@@ -53,6 +53,12 @@ class FirebaseDataSource implements DataSource {
   bool get isRealtime => true;
 
   @override
+  bool get canManageTeam => _profile != null && _isManager;
+
+  @override
+  int? get myEmployeeId => _profile?['employeeId'] as int?;
+
+  @override
   set onSessionExpired(void Function()? handler) => _onSessionExpired = handler;
 
   @override
@@ -230,8 +236,8 @@ class FirebaseDataSource implements DataSource {
           if (body['status'] != null) ..._statusFields(body['status'] as String),
           if (body['projectId'] != null)
             ...await _projectFields(body['projectId'] as int),
-          if (body['assignedToId'] != null)
-            ...await _assigneeFields(body['assignedToId'] as int),
+          if (body.containsKey('assignedToId'))
+            ...await _assigneeFields(body['assignedToId'] as int?),
         }));
         return _task(await ref.get());
       });
@@ -343,6 +349,20 @@ class FirebaseDataSource implements DataSource {
         return _attendanceRecord(await open.get());
       });
 
+  @override
+  Future<void> reviewAttendance(int attendanceId, {required bool approve}) =>
+      _guard(() async {
+        final ref = _attendance.doc('$attendanceId');
+        try {
+          await _write(
+              ref.update({'reviewStatus': approve ? 'APPROVED' : 'REJECTED'}));
+        } on FirebaseException {
+          final now = await ref.get(const GetOptions(source: Source.server));
+          if (now.data()?['reviewStatus'] == 'PENDING_REVIEW') rethrow;
+          throw ApiException('Lượt này đã được quản lý khác xử lý.', 409);
+        }
+      });
+
   /// Đọc thẳng từ server, bỏ qua cache: vừa chắc chắn dữ liệu mới nhất, vừa bắt
   /// buộc có mạng — chấm công offline sẽ mang giờ lúc đồng bộ, sai nghiệp vụ.
   Future<DocumentReference<_Json>?> _openCheckInToday() async {
@@ -409,6 +429,7 @@ class FirebaseDataSource implements DataSource {
       position: d['position'] as String?,
       department: d['department'] as String?,
       hiredAt: _time(d, 'hiredAt')?.toIso8601String(),
+      hasAccount: d['uid'] != null,
     );
   }
 

@@ -4,7 +4,9 @@ import '../i18n/language_provider.dart';
 import '../widgets/empty_view.dart';
 import '../providers/data_provider.dart';
 import '../models/task.dart';
+import '../services/data_source.dart';
 import '../theme/app_theme.dart';
+import '../widgets/assignee_chip.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/status_badge.dart';
 
@@ -103,6 +105,9 @@ class _TasksScreenState extends State<TasksScreen> {
                 backgroundColor:
                     result != null ? AppTheme.emerald500 : AppTheme.rose500,
               ));
+              if (result != null && dataSource.canManageTeam) {
+                await assignTask(context, result);
+              }
             },
             child: Text(ctx.tr('Tạo')),
           ),
@@ -436,6 +441,7 @@ class _TaskCard extends StatelessWidget {
                     color: AppTheme.slate500,
                     bg: AppTheme.slate100,
                   ),
+                if (dataSource.canManageTeam) AssigneeChip(task: task),
               ],
             ),
             const SizedBox(height: 10),

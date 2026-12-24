@@ -21,6 +21,11 @@ abstract class DataSource {
   /// Stream còn mở sau lần phát đầu và tự nhận thay đổi từ server.
   bool get isRealtime;
 
+  /// Người đang đăng nhập được giao việc và duyệt chấm công ngay trong app. Chế
+  /// độ REST làm hai việc này trên web.
+  bool get canManageTeam;
+  int? get myEmployeeId;
+
   /// Phiên còn lưu từ lần mở app trước, hoặc null.
   Future<User?> restoreSession();
   Future<User> login(String email, String password);
@@ -50,6 +55,7 @@ abstract class DataSource {
       {double? latitude, double? longitude, bool? isMocked});
   Future<Attendance> checkOutSelf(
       {double? latitude, double? longitude, bool? isMocked});
+  Future<void> reviewAttendance(int attendanceId, {required bool approve});
 
   Future<List<EmployeeSuggestion>> recommendEmployees(
       {required String taskTitle, String? taskDescription});

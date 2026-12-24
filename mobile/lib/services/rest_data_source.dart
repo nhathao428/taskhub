@@ -34,6 +34,12 @@ class RestDataSource implements DataSource {
   bool get isRealtime => false;
 
   @override
+  bool get canManageTeam => false;
+
+  @override
+  int? get myEmployeeId => null;
+
+  @override
   Future<User?> restoreSession() async {
     final token = await ApiService.getToken();
     if (token == null) return null;
@@ -128,6 +134,10 @@ class RestDataSource implements DataSource {
           {double? latitude, double? longitude, bool? isMocked}) =>
       ApiService.checkOutSelf(
           latitude: latitude, longitude: longitude, isMocked: isMocked);
+
+  @override
+  Future<void> reviewAttendance(int attendanceId, {required bool approve}) =>
+      throw UnsupportedError('Chế độ REST duyệt chấm công trên web');
 
   @override
   Future<List<EmployeeSuggestion>> recommendEmployees(

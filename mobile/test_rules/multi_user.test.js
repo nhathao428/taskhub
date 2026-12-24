@@ -160,6 +160,28 @@ test('hai quản lý duyệt cùng một lượt chấm công: chỉ một ngư�
   }
 });
 
+test('quản lý không tự duyệt chấm công của mình, quản lý khác duyệt được', async () => {
+  await setDoc(doc(db('ql1'), 'attendance/1'), checkIn('ql1', { ...outside, employeeId: 900 }));
+  await assertFails(updateDoc(doc(db('ql1'), 'attendance/1'), { reviewStatus: 'APPROVED' }));
+  await assertFails(updateDoc(doc(db('ql1'), 'attendance/1'), { reviewStatus: 'REJECTED' }));
+  await assertSucceeds(updateDoc(doc(db('ql2'), 'attendance/1'), { reviewStatus: 'APPROVED' }));
+});
+
+test('giao, đổi người và bỏ giao: chỉ người đang được giao thấy việc', async () => {
+  const mine = async (uid) => (await getDocs(query(collection(db(uid), 'tasks'), where('assignedToUid', '==', uid)))).size;
+  const assign = (uid) => updateDoc(doc(db('ql2'), 'tasks/1'), {
+    assignedToId: uid && idOf(uid), assignedToUid: uid, assignedToName: uid,
+  });
+  await setDoc(doc(db('ql1'), 'tasks/1'), task({ assignedToId: null, assignedToUid: null, assignedToName: null }));
+  assert.deepEqual([await mine('nv1'), await mine('nv2')], [0, 0]);
+  await assertSucceeds(assign('nv1'));
+  assert.deepEqual([await mine('nv1'), await mine('nv2')], [1, 0]);
+  await assertSucceeds(assign('nv2'));
+  assert.deepEqual([await mine('nv1'), await mine('nv2')], [0, 1]);
+  await assertSucceeds(assign(null));
+  assert.deepEqual([await mine('nv1'), await mine('nv2')], [0, 0]);
+});
+
 test('hai quản lý sửa hai ô khác nhau của một việc: giữ được cả hai', async () => {
   await setDoc(doc(db('ql1'), 'tasks/1'), task());
   const { ok } = await settle([
