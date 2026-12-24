@@ -31,6 +31,9 @@ String roleFromToken(String token, {String fallback = 'EMPLOYEE'}) {
 /// Backend Spring Boot + PostgreSQL, dùng chung với bản web.
 class RestDataSource implements DataSource {
   @override
+  bool get isRealtime => false;
+
+  @override
   Future<User?> restoreSession() async {
     final token = await ApiService.getToken();
     if (token == null) return null;

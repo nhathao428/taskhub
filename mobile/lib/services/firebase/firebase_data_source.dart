@@ -50,6 +50,9 @@ class FirebaseDataSource implements DataSource {
   String get _uid => _auth.currentUser!.uid;
 
   @override
+  bool get isRealtime => true;
+
+  @override
   set onSessionExpired(void Function()? handler) => _onSessionExpired = handler;
 
   @override

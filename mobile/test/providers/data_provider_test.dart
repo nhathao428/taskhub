@@ -9,9 +9,16 @@ import 'package:task_management_system/services/rest_data_source.dart';
 
 class _FakeSource implements DataSource {
   final controller = StreamController<List<Employee>>.broadcast();
+  var opened = 0;
 
   @override
-  Stream<List<Employee>> watchEmployees() => controller.stream;
+  bool isRealtime = true;
+
+  @override
+  Stream<List<Employee>> watchEmployees() {
+    opened++;
+    return controller.stream;
+  }
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -39,6 +46,26 @@ void main() {
     source.controller.add([_employee(1), _employee(2)]);
     await pumpEventQueue();
     expect(data.employees, hasLength(2));
+  });
+
+  test('hai màn cùng xin một danh sách thì chỉ mở một stream', () async {
+    final both = Future.wait([data.fetchEmployees(), data.fetchEmployees()]);
+    source.controller.add([_employee(1)]);
+    await both;
+    expect(source.opened, 1);
+
+    final refresh = data.fetchEmployees();
+    source.controller.add([_employee(1)]);
+    await refresh;
+    expect(source.opened, 2);
+  });
+
+  test('REST: lần gọi sau luôn tải lại', () async {
+    source.isRealtime = false;
+    final both = Future.wait([data.fetchEmployees(), data.fetchEmployees()]);
+    source.controller.add([_employee(1)]);
+    await both;
+    expect(source.opened, 2);
   });
 
   test('lỗi thì báo, có dữ liệu lại thì xoá lỗi', () async {

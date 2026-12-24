@@ -18,6 +18,8 @@ import 'rest_data_source.dart';
 ///
 /// Mọi lỗi đều là `ApiException` với thông báo hiển thị thẳng cho người dùng.
 abstract class DataSource {
+  /// Stream còn mở sau lần phát đầu và tự nhận thay đổi từ server.
+  bool get isRealtime;
 
   /// Phiên còn lưu từ lần mở app trước, hoặc null.
   Future<User?> restoreSession();

@@ -60,6 +60,14 @@ class DataProvider extends ChangeNotifier {
     required void Function(List<T>) onData,
     required void Function(String?) onError,
   }) {
+    // Lúc mở app, Tổng quan và các tab cùng xin một danh sách; mở hai stream
+    // Firestore giống nhau thì tốn gấp đôi lượt đọc.
+    final current = _active[key];
+    if (dataSource.isRealtime &&
+        current != null &&
+        !current.first.isCompleted) {
+      return current.first.future;
+    }
     _stop(key);
     onLoading(true);
     onError(null);
