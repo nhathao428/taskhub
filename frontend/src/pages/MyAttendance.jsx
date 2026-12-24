@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import api from '../api/axios'
-import { MdLogin, MdLogout, MdMyLocation, MdWarning, MdCheckCircle, MdFace, MdDelete } from 'react-icons/md'
+import { MdLogin, MdLogout, MdMyLocation, MdWarning, MdCheckCircle, MdFace, MdDelete, MdClose } from 'react-icons/md'
 import OfficeMap from '../components/OfficeMap'
 import FaceCapture from '../components/FaceCapture'
 import { useTranslation } from '../context/LanguageContext'
@@ -16,29 +16,28 @@ function formatDateTime(value, lang) {
 function reviewBadge(status, t) {
   if (status === 'APPROVED') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-100 text-emerald-700">
+      <span className="badge bg-emerald-100 text-emerald-700">
         <MdCheckCircle /> {t('Đã duyệt')}
       </span>
     )
   }
   if (status === 'PENDING_REVIEW') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-700">
+      <span className="badge bg-amber-100 text-amber-700">
         <MdWarning /> {t('Chờ duyệt')}
       </span>
     )
   }
   if (status === 'REJECTED') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-rose-100 text-rose-700">
-        ✕ {t('Từ chối')}
+      <span className="badge bg-rose-100 text-rose-700">
+        <MdClose /> {t('Từ chối')}
       </span>
     )
   }
   return <span className="text-slate-400 text-xs">-</span>
 }
 
-/** Hiển thị kết quả nhận diện khuôn mặt của một lần chấm công. */
 function faceBadge(record, t) {
   const { faceVerified, faceSimilarity, livenessPassed } = record
   // Lần check-in không dùng khuôn mặt -> cả 3 trường đều null
@@ -47,20 +46,20 @@ function faceBadge(record, t) {
   }
   if (livenessPassed === false) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-rose-100 text-rose-700">
+      <span className="badge bg-rose-100 text-rose-700">
         <MdWarning /> {t('Nghi giả mạo')}
       </span>
     )
   }
   if (faceVerified === true) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-100 text-emerald-700">
+      <span className="badge bg-emerald-100 text-emerald-700">
         <MdCheckCircle /> {faceSimilarity != null ? faceSimilarity.toFixed(2) : t('Khớp')}
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-700">
+    <span className="badge bg-amber-100 text-amber-700">
       <MdWarning /> {t('Không khớp')}
       {faceSimilarity != null && ` (${faceSimilarity.toFixed(2)})`}
     </span>
@@ -79,7 +78,6 @@ export default function MyAttendance() {
   const [posError, setPosError] = useState('')
   const [posLoading, setPosLoading] = useState(false)
 
-  // --- Nhận diện khuôn mặt ---
   // faceStatus.featureEnabled = backend có bật tính năng không (phụ thuộc BIOMETRIC_KEY).
   // Nếu tắt, toàn bộ phần khuôn mặt bị ẩn và check-in chạy bằng GPS như cũ.
   const [faceStatus, setFaceStatus] = useState(null)
@@ -137,10 +135,8 @@ export default function MyAttendance() {
     )
   }
 
-  // Tự động lấy vị trí lần đầu mở trang
   useEffect(() => { requestLocation() }, [])
 
-  // Tính khoảng cách tới office gần nhất để hiển thị
   const nearest = useMemo(() => {
     if (!position || offices.length === 0) return null
     const [lat, lng] = position
@@ -203,16 +199,13 @@ export default function MyAttendance() {
 
   const faceEnabled = !!faceStatus?.featureEnabled
   const faceEnrolled = !!faceStatus?.enrolled
-  // Chỉ dùng khuôn mặt khi backend bật + đã đăng ký + người dùng không tắt đi.
   const faceActive = faceEnabled && faceEnrolled && useFaceForCheckIn
 
   const checkIn = (face = null) => sendCheckIn('/api/attendance/me/checkin', t('Chấm công vào'), face)
   const checkOut = () => sendCheckIn('/api/attendance/me/checkout', t('Chấm công ra'))
 
-  /** Chụp xong ở chế độ check-in -> gửi luôn kèm ảnh. */
   const handleCheckInCapture = (image, frames) => checkIn({ image, frames })
 
-  /** Chụp xong ở chế độ đăng ký -> gom lại, đủ số ảnh thì bấm gửi. */
   const handleEnrollCapture = (image) => {
     setEnrollShots((prev) => (prev.length >= 5 ? prev : [...prev, image]))
     setFaceMessage('')
@@ -245,19 +238,17 @@ export default function MyAttendance() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-2">{t('Chấm công của tôi')}</h1>
-      <p className="text-sm text-slate-500 mb-6">
+      <h1 className="page-title">{t('Chấm công của tôi')}</h1>
+      <p className="page-sub mb-6">
         {t('Hệ thống dùng GPS để xác minh vị trí. Nếu nằm ngoài vùng cho phép, bản ghi sẽ chuyển sang')}
         <span className="font-medium text-amber-600"> {t('trạng thái chờ quản lý duyệt')}</span>.
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        {/* Map */}
         <div className="lg:col-span-2">
           <OfficeMap offices={offices} currentPosition={position} height={380} />
         </div>
 
-        {/* Action card */}
         <div className="flex flex-col gap-3">
           <div className="bg-white rounded-2xl p-4 ring-1 ring-slate-200/70 shadow-soft">
             <div className="flex items-center justify-between mb-2">
@@ -296,7 +287,6 @@ export default function MyAttendance() {
             )}
           </div>
 
-          {/* Khối nhận diện khuôn mặt — chỉ hiện khi backend bật tính năng */}
           {faceEnabled && (
             <div className="bg-white rounded-2xl p-4 ring-1 ring-slate-200/70 shadow-soft">
               <div className="flex items-center justify-between mb-2">
@@ -304,11 +294,11 @@ export default function MyAttendance() {
                   <MdFace className="text-lg" /> {t('Khuôn mặt')}
                 </p>
                 {faceEnrolled ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-100 text-emerald-700">
+                  <span className="badge bg-emerald-100 text-emerald-700">
                     <MdCheckCircle /> {t('Đã đăng ký')}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">
+                  <span className="badge bg-slate-100 text-slate-600">
                     {t('Chưa đăng ký')}
                   </span>
                 )}
@@ -361,7 +351,6 @@ export default function MyAttendance() {
             </div>
           )}
 
-          {/* Đăng ký khuôn mặt: chụp 3-5 ảnh rồi gửi */}
           {faceEnabled && showEnroll && (
             <div className="bg-white rounded-2xl p-3 ring-1 ring-slate-200/70 shadow-soft">
               <p className="text-xs text-slate-500 mb-2">
@@ -388,7 +377,6 @@ export default function MyAttendance() {
             </div>
           )}
 
-          {/* Check-in bằng khuôn mặt thay cho nút thường */}
           {faceActive ? (
             <div className="bg-white rounded-2xl p-3 ring-1 ring-slate-200/70 shadow-soft">
               <p className="text-sm font-semibold text-slate-700 mb-2 inline-flex items-center gap-1">
@@ -405,7 +393,7 @@ export default function MyAttendance() {
             <button
               onClick={() => checkIn()}
               disabled={busy}
-              className="flex items-center justify-center gap-3 px-6 py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-soft-md hover:shadow-soft-lg transition-shadow disabled:opacity-60"
+              className="flex items-center justify-center gap-3 min-h-[4rem] px-6 rounded-2xl lg:flex-1 lg:max-h-28 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-soft-md hover:shadow-soft-lg transition-shadow disabled:opacity-60"
             >
               <MdLogin className="text-2xl" />
               <span>{t('Vào ca (Check-in)')}</span>
@@ -414,7 +402,7 @@ export default function MyAttendance() {
           <button
             onClick={checkOut}
             disabled={busy}
-            className="flex items-center justify-center gap-3 px-6 py-5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-semibold shadow-soft-md hover:shadow-soft-lg transition-shadow disabled:opacity-60"
+            className="flex items-center justify-center gap-3 min-h-[4rem] px-6 rounded-2xl lg:flex-1 lg:max-h-28 bg-rose-500 hover:bg-rose-600 text-white font-semibold shadow-soft-md hover:shadow-soft-lg transition-shadow disabled:opacity-60"
           >
             <MdLogout className="text-2xl" />
             <span>{t('Tan ca (Check-out)')}</span>
@@ -429,24 +417,24 @@ export default function MyAttendance() {
         <div className="p-3 mb-4 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 overflow-hidden">
+      <div className="table-card">
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600" />
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Ngày')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Giờ vào')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Giờ ra')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Văn phòng')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Khoảng cách')}</th>
+                <th>{t('Ngày')}</th>
+                <th>{t('Giờ vào')}</th>
+                <th>{t('Giờ ra')}</th>
+                <th>{t('Văn phòng')}</th>
+                <th>{t('Khoảng cách')}</th>
                 {faceEnabled && (
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Khuôn mặt')}</th>
+                  <th>{t('Khuôn mặt')}</th>
                 )}
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Trạng thái')}</th>
+                <th>{t('Trạng thái')}</th>
               </tr>
             </thead>
             <tbody>
@@ -457,17 +445,17 @@ export default function MyAttendance() {
               ) : (
                 records.map((r, idx) => (
                   <tr key={r.attendanceId ?? idx} className={idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/60 hover:bg-slate-100'}>
-                    <td className="px-6 py-4 text-slate-900">{r.date ? String(r.date).split('T')[0] : '-'}</td>
-                    <td className="px-6 py-4 text-slate-600">{formatDateTime(r.checkIn, lang)}</td>
-                    <td className="px-6 py-4 text-slate-600">{formatDateTime(r.checkOut, lang)}</td>
-                    <td className="px-6 py-4 text-slate-600">{r.checkInOffice?.name || '-'}</td>
-                    <td className="px-6 py-4 text-slate-600">
+                    <td className="text-slate-900">{r.date ? String(r.date).split('T')[0] : '-'}</td>
+                    <td className="text-slate-600">{formatDateTime(r.checkIn, lang)}</td>
+                    <td className="text-slate-600">{formatDateTime(r.checkOut, lang)}</td>
+                    <td className="text-slate-600">{r.checkInOffice?.name || '-'}</td>
+                    <td className="text-slate-600">
                       {r.checkInDistanceMeters != null ? `${r.checkInDistanceMeters}m` : '-'}
                     </td>
                     {faceEnabled && (
-                      <td className="px-6 py-4">{faceBadge(r, t)}</td>
+                      <td>{faceBadge(r, t)}</td>
                     )}
-                    <td className="px-6 py-4">{reviewBadge(r.reviewStatus, t)}</td>
+                    <td>{reviewBadge(r.reviewStatus, t)}</td>
                   </tr>
                 ))
               )}

@@ -15,7 +15,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 })
 
-// Custom red icon for current user location.
 const meIcon = new L.Icon({
   iconUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
@@ -49,14 +48,13 @@ export default function OfficeMap({
   height = 360,
 }) {
   const { t } = useTranslation()
-  // Center mặc định: vị trí hiện tại > office đầu tiên > giữa TPHCM
   const fallbackCenter = [10.7769, 106.7009] // TP. HCM
   const center = currentPosition
     || (offices.length > 0 ? [offices[0].latitude, offices[0].longitude] : fallbackCenter)
 
   return (
-    <div className="rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-      <MapContainer center={center} zoom={15} style={{ height, width: '100%' }} scrollWheelZoom>
+    <div className="isolate rounded-2xl overflow-hidden ring-1 ring-slate-200/70 shadow-soft">
+      <MapContainer center={center} zoom={15} style={{ height: `min(${height}px, 60vh)`, width: '100%' }} scrollWheelZoom>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

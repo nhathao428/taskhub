@@ -76,11 +76,11 @@ export default function Employees() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('Nhân viên')}</h1>
+      <div className="page-head">
+        <h1 className="page-title">{t('Nhân viên')}</h1>
         <button
           onClick={openAdd}
-          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-brand-glow transition-colors"
+          className="btn-primary"
         >
           <MdAdd className="text-xl" /> {t('Thêm nhân viên')}
         </button>
@@ -98,25 +98,25 @@ export default function Employees() {
             placeholder={t('Tìm kiếm theo tên, phòng ban...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="field pl-10"
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 overflow-hidden">
+      <div className="table-card">
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-600" />
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Họ')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Tên')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Chức vụ')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Phòng ban')}</th>
-                <th className="px-6 py-3 text-center text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Hành động')}</th>
+                <th>{t('Họ')}</th>
+                <th>{t('Tên')}</th>
+                <th>{t('Chức vụ')}</th>
+                <th>{t('Phòng ban')}</th>
+                <th>{t('Hành động')}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,20 +132,20 @@ export default function Employees() {
                     key={emp.employeeId ?? emp.id}
                     className={idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/60 hover:bg-slate-100'}
                   >
-                    <td className="px-6 py-4 text-slate-900">{emp.firstName}</td>
-                    <td className="px-6 py-4 text-slate-900">{emp.lastName}</td>
-                    <td className="px-6 py-4 text-slate-600">{emp.position}</td>
-                    <td className="px-6 py-4 text-slate-600">{emp.department}</td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="text-slate-900">{emp.firstName}</td>
+                    <td className="text-slate-900">{emp.lastName}</td>
+                    <td className="text-slate-600">{emp.position}</td>
+                    <td className="text-slate-600">{emp.department}</td>
+                    <td>
                       <button
                         onClick={() => openEdit(emp)}
-                        className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 mr-3 text-sm"
+                        className="row-action text-brand-600 hover:text-brand-700 mr-4"
                       >
                         <MdEdit /> {t('Sửa')}
                       </button>
                       <button
                         onClick={() => handleDelete(emp.employeeId ?? emp.id)}
-                        className="inline-flex items-center gap-1 text-rose-500 hover:text-rose-700 text-sm"
+                        className="row-action text-rose-500 hover:text-rose-700"
                       >
                         <MdDelete /> {t('Xóa')}
                       </button>
@@ -169,56 +169,56 @@ export default function Employees() {
           )}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{t('Họ')}</label>
+              <label className="field-label">{t('Họ')}</label>
               <input
                 type="text"
                 value={form.firstName}
                 onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                 required
                 placeholder={t('Họ')}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="field"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{t('Tên')}</label>
+              <label className="field-label">{t('Tên')}</label>
               <input
                 type="text"
                 value={form.lastName}
                 onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                 required
                 placeholder={t('Tên')}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="field"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Chức vụ')}</label>
+            <label className="field-label">{t('Chức vụ')}</label>
             <input
               type="text"
               value={form.position}
               onChange={(e) => setForm({ ...form, position: e.target.value })}
               placeholder={t('VD: Kỹ sư phần mềm')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Phòng ban')}</label>
+            <label className="field-label">{t('Phòng ban')}</label>
             <input
               type="text"
               value={form.department}
               onChange={(e) => setForm({ ...form, department: e.target.value })}
               placeholder={t('VD: IT, Kế toán, Nhân sự')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Kỹ năng')}</label>
+            <label className="field-label">{t('Kỹ năng')}</label>
             <textarea
               value={form.skills}
               onChange={(e) => setForm({ ...form, skills: e.target.value })}
               rows={2}
               placeholder={t('VD: Java, Spring Boot, PostgreSQL, React')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className="field-area"
             />
             <p className="text-xs text-slate-500 mt-1">{t('Quản lý nhập tự do, ngăn cách bởi dấu phẩy. AI sẽ dùng để đối chiếu khi gợi ý.')}</p>
           </div>
@@ -226,14 +226,14 @@ export default function Employees() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-sm hover:bg-slate-50"
+              className="btn-ghost flex-1"
             >
               {t('Hủy')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-brand-glow disabled:shadow-none"
+              className="btn-primary flex-1"
             >
               {saving ? t('Đang lưu...') : t('Lưu')}
             </button>

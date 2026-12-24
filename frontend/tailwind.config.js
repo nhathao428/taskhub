@@ -6,16 +6,15 @@ export default {
   ],
   theme: {
     extend: {
-      // Audit (taste-skill / redesign): bỏ Inter (font AI default), thay Figtree Variable
-      // — modern geometric sans, có nét character riêng. Mono dùng JetBrains cho data + code.
+      // Hanken Grotesk thay Figtree: Figtree không có chữ tiếng Việt có dấu (ạ, ế, ộ, ư...),
+      // trình duyệt phải mượn font khác cho từng chữ nên dòng chữ bị so le.
       fontFamily: {
-        sans: ['"Figtree Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['"Hanken Grotesk Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       letterSpacing: {
         tightest: '-0.04em',
       },
-      // Brand FROM indigo (AI gradient cliché) → teal: calm, ít saturate, less generic.
       colors: {
         brand: {
           50:  '#eefaf9',
@@ -44,7 +43,6 @@ export default {
           950: '#0d0d0f',
         },
       },
-      // Tinted shadows (audit: bỏ generic black box-shadow).
       boxShadow: {
         soft:      '0 1px 2px 0 rgba(20,124,121,0.06), 0 1px 3px 0 rgba(20,124,121,0.05)',
         'soft-md': '0 6px 16px -4px rgba(20,124,121,0.10), 0 2px 6px -2px rgba(20,124,121,0.06)',
@@ -52,7 +50,6 @@ export default {
         'brand-glow': '0 14px 32px -10px rgba(31,154,150,0.45)',
         'ring-soft': 'inset 0 0 0 1px rgba(20,124,121,0.10)',
       },
-      // Radii khác nhau cho inner vs container.
       borderRadius: {
         'lg': '0.625rem',
         'xl': '0.875rem',
@@ -74,5 +71,8 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // short: màn hình rất thấp, tức điện thoại xoay ngang.
+    ({ addVariant }) => addVariant('short', '@media (max-height: 500px)'),
+  ],
 }

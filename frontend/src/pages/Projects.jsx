@@ -20,7 +20,7 @@ function StatusBadge({ status }) {
   const { t } = useTranslation()
   const cfg = statusConfig[status] || { label: status, cls: 'bg-slate-100 text-slate-600' }
   return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+    <span className={`badge ${cfg.cls}`}>
       {statusConfig[status] ? t(cfg.label) : cfg.label}
     </span>
   )
@@ -94,12 +94,12 @@ export default function Projects() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('Dự án')}</h1>
+      <div className="page-head">
+        <h1 className="page-title">{t('Dự án')}</h1>
         {isManager && (
           <button
             onClick={openAdd}
-            className="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-brand-glow transition-colors"
+            className="btn-primary"
           >
             <MdAdd className="text-xl" /> {t('Thêm dự án')}
           </button>
@@ -110,22 +110,22 @@ export default function Projects() {
         <div className="p-3 mb-4 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">{fetchError}</div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 overflow-hidden">
+      <div className="table-card">
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-600" />
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Tên dự án')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Mô tả')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Ngày bắt đầu')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Ngày kết thúc')}</th>
-                <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Trạng thái')}</th>
+                <th>{t('Tên dự án')}</th>
+                <th>{t('Mô tả')}</th>
+                <th>{t('Ngày bắt đầu')}</th>
+                <th>{t('Ngày kết thúc')}</th>
+                <th>{t('Trạng thái')}</th>
                 {isManager && (
-                  <th className="px-6 py-3 text-center text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em]">{t('Hành động')}</th>
+                  <th>{t('Hành động')}</th>
                 )}
               </tr>
             </thead>
@@ -137,22 +137,22 @@ export default function Projects() {
               ) : (
                 projects.map((proj, idx) => (
                   <tr key={proj.projectId ?? proj.id} className={idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/60 hover:bg-slate-100'}>
-                    <td className="px-6 py-4 font-medium text-slate-900">{proj.name}</td>
-                    <td className="px-6 py-4 text-slate-600 max-w-xs truncate">{proj.description}</td>
-                    <td className="px-6 py-4 text-slate-600">{proj.startDate ? proj.startDate.split('T')[0] : '-'}</td>
-                    <td className="px-6 py-4 text-slate-600">{proj.endDate ? proj.endDate.split('T')[0] : '-'}</td>
-                    <td className="px-6 py-4"><StatusBadge status={proj.status} /></td>
+                    <td className="min-w-[10rem] whitespace-normal font-medium text-slate-900">{proj.name}</td>
+                    <td className="text-slate-600 max-w-[16rem] truncate">{proj.description}</td>
+                    <td className="text-slate-600">{proj.startDate ? proj.startDate.split('T')[0] : '-'}</td>
+                    <td className="text-slate-600">{proj.endDate ? proj.endDate.split('T')[0] : '-'}</td>
+                    <td><StatusBadge status={proj.status} /></td>
                     {isManager && (
-                      <td className="px-6 py-4 text-center">
+                      <td>
                         <button
                           onClick={() => openEdit(proj)}
-                          className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 mr-3 text-sm"
+                          className="row-action text-brand-600 hover:text-brand-700 mr-4"
                         >
                           <MdEdit /> {t('Sửa')}
                         </button>
                         <button
                           onClick={() => handleDelete(proj.projectId ?? proj.id)}
-                          className="inline-flex items-center gap-1 text-rose-500 hover:text-rose-700 text-sm"
+                          className="row-action text-rose-500 hover:text-rose-700"
                         >
                           <MdDelete /> {t('Xóa')}
                         </button>
@@ -170,52 +170,52 @@ export default function Projects() {
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">{error}</div>}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Tên dự án')}</label>
+            <label className="field-label">{t('Tên dự án')}</label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
               placeholder={t('Nhập tên dự án')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Mô tả')}</label>
+            <label className="field-label">{t('Mô tả')}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               rows={3}
               placeholder={t('Mô tả ngắn về dự án')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className="field-area"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{t('Ngày bắt đầu')}</label>
+              <label className="field-label">{t('Ngày bắt đầu')}</label>
               <input
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="field"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{t('Ngày kết thúc')}</label>
+              <label className="field-label">{t('Ngày kết thúc')}</label>
               <input
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="field"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">{t('Trạng thái')}</label>
+            <label className="field-label">{t('Trạng thái')}</label>
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="field"
             >
               <option value="ACTIVE">{t('Hoạt động')}</option>
               <option value="ON_TRACK">{t('Đúng tiến độ')}</option>
@@ -225,8 +225,8 @@ export default function Projects() {
             </select>
           </div>
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-sm hover:bg-slate-50">{t('Hủy')}</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-brand-glow disabled:shadow-none">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-ghost flex-1">{t('Hủy')}</button>
+            <button type="submit" disabled={saving} className="btn-primary flex-1">
               {saving ? t('Đang lưu...') : t('Lưu')}
             </button>
           </div>

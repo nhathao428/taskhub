@@ -29,6 +29,9 @@ import { useTranslation } from '../context/LanguageContext'
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, Title)
 
+// Hai biểu đồ cạnh nhau cao bằng nhau (h-72), không tự co theo tỉ lệ riêng.
+const pieOptions = { maintainAspectRatio: false }
+
 function StatCard({ icon: Icon, label, value, color = 'brand' }) {
   const palette = {
     brand:   { bg: 'bg-brand-600',   tint: 'bg-brand-100',   ring: 'ring-brand-100' },
@@ -39,16 +42,16 @@ function StatCard({ icon: Icon, label, value, color = 'brand' }) {
     indigo:  { bg: 'bg-indigo-600',  tint: 'bg-indigo-100',  ring: 'ring-indigo-100' },
   }[color] || { bg: 'bg-brand-600', tint: 'bg-brand-100', ring: 'ring-brand-100' }
   return (
-    <div className="relative overflow-hidden bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-5 hover:shadow-soft-md transition-shadow">
-      <div className="flex items-start justify-between">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.12em] mb-2">
-            {label}
-          </p>
-          <p className="text-3xl font-bold text-slate-900 leading-none">{value}</p>
-        </div>
-        <div className={`p-2.5 rounded-xl ${palette.bg} ring-4 ${palette.ring}`}>
-          <Icon className="text-white text-xl" />
+    <div className="relative overflow-hidden bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-4 md:p-5 hover:shadow-soft-md transition-shadow">
+      <div className="flex h-full flex-col justify-between gap-3">
+        <p className="text-[11px] font-semibold leading-4 text-slate-500 uppercase tracking-[0.08em]">
+          {label}
+        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-3xl font-bold text-slate-900 leading-10">{value}</p>
+          <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${palette.bg} ring-4 ${palette.ring}`}>
+            <Icon className="text-white text-xl" />
+          </div>
         </div>
       </div>
     </div>
@@ -57,10 +60,10 @@ function StatCard({ icon: Icon, label, value, color = 'brand' }) {
 
 function ChartCard({ title, icon: Icon, children, empty }) {
   return (
-    <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-6">
+    <div className="min-w-0 bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-4 md:p-6">
       <div className="flex items-center gap-2 mb-4">
-        <Icon className="text-brand-600 text-xl" />
-        <h2 className="text-base font-semibold text-slate-800">{title}</h2>
+        <Icon className="text-brand-600 text-xl flex-shrink-0" />
+        <h2 className="text-base font-semibold leading-6 text-slate-800">{title}</h2>
       </div>
       {empty ? (
         <p className="text-slate-400 text-center py-10 text-sm">{empty}</p>
@@ -162,6 +165,7 @@ function ManagerDashboard() {
 
   const barOptions = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: { legend: { display: false }, title: { display: false } },
     scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
   }
@@ -175,10 +179,8 @@ function ManagerDashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Welcome + completion banner */}
-      <div className="relative overflow-hidden rounded-2xl p-6 text-white shadow-brand-glow bg-slate-900">
-        {/* Aurora mesh */}
+    <div className="space-y-4 md:space-y-6">
+      <div className="relative overflow-hidden rounded-2xl p-4 md:p-6 text-white shadow-brand-glow bg-slate-900">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.85),transparent_55%),radial-gradient(ellipse_at_top_right,_rgba(217,70,239,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(56,189,248,0.45),transparent_55%)]" />
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-fuchsia-500/30 rounded-full blur-3xl" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-500/30 rounded-full blur-3xl" />
@@ -203,25 +205,21 @@ function ManagerDashboard() {
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={MdPeople}      label={t('Nhân viên')}         value={stats.employees}       color="brand" />
         <StatCard icon={MdFolder}      label={t('Dự án')}             value={stats.projects}        color="sky" />
         <StatCard icon={MdCheckCircle} label={t('Công việc')}         value={stats.tasks}           color="emerald" />
         <StatCard icon={MdAccessTime}  label={t('Chấm công hôm nay')} value={stats.todayAttendance} color="amber" />
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         <ChartCard
           title={t('Phân bổ trạng thái công việc')}
           icon={MdOutlinePieChart}
           empty={tasks.length === 0 ? t('Chưa có công việc') : null}
         >
-          <div className="flex justify-center">
-            <div style={{ maxWidth: '280px', width: '100%' }}>
-              <Pie data={taskStatusData} />
-            </div>
+          <div className="h-72">
+            <Pie data={taskStatusData} options={pieOptions} />
           </div>
         </ChartCard>
 
@@ -230,7 +228,9 @@ function ManagerDashboard() {
           icon={MdOutlineBarChart}
           empty={Object.keys(deptMap).length === 0 ? t('Chưa có dữ liệu nhân viên') : null}
         >
-          <Bar data={deptData} options={barOptions} />
+          <div className="h-72">
+            <Bar data={deptData} options={barOptions} />
+          </div>
         </ChartCard>
       </div>
     </div>
@@ -295,8 +295,8 @@ function EmployeeDashboard() {
     .slice(0, 5)
 
   return (
-    <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl p-6 text-white shadow-soft-lg bg-slate-900">
+    <div className="space-y-4 md:space-y-6">
+      <div className="relative overflow-hidden rounded-2xl p-4 md:p-6 text-white shadow-soft-lg bg-slate-900">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.85),transparent_55%),radial-gradient(ellipse_at_top_right,_rgba(20,184,166,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(56,189,248,0.45),transparent_55%)]" />
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-teal-500/30 rounded-full blur-3xl" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-emerald-500/30 rounded-full blur-3xl" />
@@ -321,19 +321,17 @@ function EmployeeDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={MdHourglassEmpty}     label={t('Chờ xử lý')}            value={pendingCount}        color="amber" />
         <StatCard icon={MdPlayArrow}          label={t('Đang thực hiện')}       value={inProgressCount}     color="brand" />
         <StatCard icon={MdAssignmentTurnedIn} label={t('Đã hoàn thành')}        value={completedCount}      color="emerald" />
         <StatCard icon={MdEventAvailable}     label={t('Chấm công tháng này')}  value={attendanceThisMonth} color="rose" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         <ChartCard title={t('Công việc của tôi theo trạng thái')} icon={MdOutlinePieChart} empty={tasks.length === 0 ? t('Bạn chưa có công việc nào') : null}>
-          <div className="flex justify-center">
-            <div style={{ maxWidth: '280px', width: '100%' }}>
-              <Pie data={myTaskStatusData} />
-            </div>
+          <div className="h-72">
+            <Pie data={myTaskStatusData} options={pieOptions} />
           </div>
         </ChartCard>
 
@@ -345,7 +343,7 @@ function EmployeeDashboard() {
                   <p className="text-sm font-medium text-gray-800 truncate">{t.title}</p>
                   <p className="text-xs text-gray-500 truncate">{t.requiredSkills || t.description || '—'}</p>
                 </div>
-                <span className="ml-3 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 whitespace-nowrap">
+                <span className="badge ml-3 flex-shrink-0 bg-indigo-100 text-indigo-700">
                   {String(t.dueDate).split('T')[0]}
                 </span>
               </li>
