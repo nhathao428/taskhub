@@ -533,6 +533,8 @@ class FirebaseDataSource implements DataSource {
     }
   }
 
+  static Object translateError(Object e) => _translate(e);
+
   static Object _translate(Object e) {
     if (e is TimeoutException) {
       return ApiException(

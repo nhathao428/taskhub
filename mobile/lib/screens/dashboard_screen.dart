@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/data_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/aurora_background.dart';
+import '../widgets/chat_button.dart';
 import '../widgets/loading_widget.dart';
 import 'employees_screen.dart';
 import 'projects_screen.dart';
@@ -199,6 +200,7 @@ class _DashboardHome extends StatelessWidget {
                     builder: (_) => const AiSuggestionsScreen()),
               ),
             ),
+          const ChatButton(),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (v) {

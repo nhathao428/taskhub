@@ -200,5 +200,119 @@ service cloud.firestore {
         && request.resource.data.reviewStatus in ['APPROVED', 'REJECTED']
         && changedOnly(['reviewStatus']);
     }
+
+    // Chat dự án: người có tên trong memberUids và mọi quản lý. Chat riêng: đúng
+    // hai người trong memberUids, quản lý khác cũng không đọc được.
+    function inChat(chat) {
+      return request.auth.uid in chat.memberUids
+        || (chat.type == 'project' && isManager());
+    }
+    function chatPath(chatId) {
+      return /databases/$(database)/documents/chats/$(chatId);
+    }
+
+    match /chats/{chatId} {
+      allow read: if signedIn() && inChat(resource.data);
+
+      function newChat() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['type', 'projectId', 'projectName', 'memberUids', 'people',
+                                 'viaChatId', 'createdAt', 'lastMessage'])
+          && d.createdAt == request.time
+          && d.lastMessage == null;
+      }
+      function validMembers() {
+        let d = request.resource.data;
+        return d.memberUids is list && d.memberUids.size() <= 200
+          && d.people is map && d.people.size() <= 300
+          && d.people.keys().hasAll(d.memberUids);
+      }
+
+      allow create: if isManager()
+        && newChat()
+        && validMembers()
+        && request.resource.data.type == 'project'
+        && request.resource.data.projectId is int
+        && request.resource.data.viaChatId == null
+        && chatId == 'project_' + string(request.resource.data.projectId)
+        && request.resource.data.projectName
+             == get(/databases/$(database)/documents/projects/$(string(request.resource.data.projectId))).data.name;
+
+      function user(uid) {
+        return get(/databases/$(database)/documents/users/$(uid)).data;
+      }
+      // Nhân viên chỉ mở được chat riêng với quản lý hoặc với người cùng một chat
+      // dự án: ai cũng tự đăng ký được tài khoản nên không cho nhắn tuỳ ý.
+      function mayContact(a, b, viaChatId) {
+        return user(a).role in ['MANAGER', 'ADMIN']
+          || user(b).role in ['MANAGER', 'ADMIN']
+          || (viaChatId is string
+              && get(chatPath(viaChatId)).data.type == 'project'
+              && get(chatPath(viaChatId)).data.memberUids.hasAll([a, b]));
+      }
+      function validDirect() {
+        let d = request.resource.data;
+        let a = d.memberUids[0];
+        let b = d.memberUids[1];
+        return d.memberUids.size() == 2
+          && a < b
+          && request.auth.uid in d.memberUids
+          && chatId == 'dm_' + a + '_' + b
+          && d.projectId == null
+          && d.projectName == null
+          && d.people == {a: user(a).employeeName, b: user(b).employeeName}
+          && mayContact(a, b, d.viaChatId);
+      }
+      allow create: if signedIn()
+        && newChat()
+        && request.resource.data.type == 'direct'
+        && request.resource.data.memberUids is list
+        && validDirect();
+
+      allow update: if isManager()
+        && resource.data.type == 'project'
+        && changedOnly(['memberUids', 'people'])
+        && validMembers();
+
+      // Tin cuối phải là bản chép đúng của tin vừa gửi trong cùng một batch.
+      function matchesNewMessage() {
+        let last = request.resource.data.lastMessage;
+        let message = getAfter(/databases/$(database)/documents/chats/$(chatId)/messages/$(last.id)).data;
+        return last.keys().hasOnly(['id', 'text', 'senderUid', 'senderName', 'sentAt'])
+          && last.senderUid == request.auth.uid
+          && last.sentAt == request.time
+          && message.sentAt == request.time
+          && message.senderUid == last.senderUid
+          && message.senderName == last.senderName
+          && message.text == last.text;
+      }
+      allow update: if signedIn()
+        && inChat(resource.data)
+        && changedOnly(['lastMessage'])
+        && matchesNewMessage();
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && inChat(get(chatPath(chatId)).data);
+
+        allow create: if signedIn()
+          && inChat(get(chatPath(chatId)).data)
+          && request.resource.data.keys().hasOnly(['text', 'senderUid', 'senderName', 'sentAt'])
+          && text(request.resource.data.text, 2000)
+          && request.resource.data.text.trim().size() > 0
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName == profile().employeeName
+          && request.resource.data.sentAt == request.time
+          && getAfter(chatPath(chatId)).data.lastMessage.id == messageId;
+      }
+    }
+
+    match /chatReads/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['marks'])
+        && request.resource.data.marks is map
+        && request.resource.data.marks.size() <= 1000;
+    }
   }
 }

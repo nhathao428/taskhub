@@ -1,3 +1,5 @@
+import 'chat_translations.dart';
+
 /// Bảng dịch tiếng Anh. Khóa = chuỗi tiếng Việt gốc (giống quy ước bên frontend).
 /// - locale 'vi' → trả về key (Vietnamese gốc)
 /// - locale 'en' → tra cứu bảng dưới; không có thì fallback về key
@@ -224,6 +226,6 @@ String _interpolate(String template, Map<String, Object?> params) {
 /// Trả về bản dịch của [key] theo [locale]. Mặc định fallback về key gốc.
 String translate(String locale, String key, [Map<String, Object?> params = const {}]) {
   if (locale == 'vi') return _interpolate(key, params);
-  final translated = en[key];
+  final translated = en[key] ?? chatEn[key];
   return _interpolate(translated ?? key, params);
 }

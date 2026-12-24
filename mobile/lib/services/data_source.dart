@@ -6,6 +6,8 @@ import '../models/office_location.dart';
 import '../models/project.dart';
 import '../models/task.dart';
 import '../models/user.dart';
+import 'chat_service.dart';
+import 'firebase/firebase_chat_service.dart';
 import 'firebase/firebase_data_source.dart';
 import 'firebase/firebase_setup.dart';
 import 'rest_data_source.dart';
@@ -69,4 +71,5 @@ Future<void> initDataSource() async {
   if (!AppConfig.useFirebase) return;
   await initFirebase();
   dataSource = FirebaseDataSource();
+  chatService = FirebaseChatService();
 }

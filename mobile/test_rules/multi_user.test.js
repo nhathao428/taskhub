@@ -109,13 +109,21 @@ test('quản lý không đổi được vai trò của nhau hay của nhân viê
 });
 
 test('quản lý kia thấy công việc mới ngay, không cần làm mới', async () => {
+  let stop;
   const seen = new Promise((resolve) => {
-    const stop = onSnapshot(collection(db('ql2'), 'tasks'), (s) => {
-      if (s.size === 1 && !s.metadata.fromCache) { stop(); resolve(s.docs[0].data().title); }
+    // Emulator có thể bỏ sót lệnh ghi tới đúng lúc listener đang được mở, nên
+    // chờ kết quả đầu tiên từ server rồi mới ghi.
+    const listening = new Promise((ready) => {
+      stop = onSnapshot(collection(db('ql2'), 'tasks'), { includeMetadataChanges: true }, (s) => {
+        if (s.metadata.fromCache) return;
+        ready();
+        if (s.size === 1) resolve(s.docs[0].data().title);
+      });
     });
+    listening.then(() => setDoc(doc(db('ql1'), 'tasks/1'), task({ title: 'Mới' })));
   });
-  await setDoc(doc(db('ql1'), 'tasks/1'), task({ title: 'Mới' }));
   assert.equal(await seen, 'Mới');
+  stop();
 });
 
 test(`${STAFF} nhân viên: mỗi người chỉ thấy và đổi được việc của mình`, async () => {

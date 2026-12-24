@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'i18n/language_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/chat_provider.dart';
 import 'providers/data_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -76,6 +77,7 @@ class App extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: data),
+        ChangeNotifierProvider(create: (_) => ChatProvider()),
       ],
       child: MaterialApp(
         title: 'TaskHub',
