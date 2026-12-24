@@ -77,7 +77,9 @@ class AiRecommender {
     }
 
     sb.writeln('\n=== NHÂN VIÊN ===');
-    // Đánh số 1..n thay vì gửi ID thật: ID dài 16 chữ số, AI dễ chép sai.
+    // Gửi mã tạm NV1..NVn thay vì ID thật lẫn họ tên: ID dài 16 chữ số thì AI
+    // dễ chép sai, còn họ tên là thông tin cá nhân, không cần cho việc so khớp
+    // kỹ năng. Tên thật được ghép lại ở máy trong `_parse`.
     for (final (i, e) in employees.indexed) {
       final mine = tasks.where((t) => t['assignedToId'] == e['id']).toList();
       final done = mine.where((t) => t['status'] == 'completed').toList();
@@ -92,10 +94,10 @@ class AiRecommender {
       final days = attendance.where((a) => a['employeeId'] == e['id']).length;
 
       sb
-        ..writeln('${i + 1}. ${e['firstName']} ${e['lastName']}'
-            ' | phòng ban: ${e['department'] ?? 'chưa có'}'
-            ' | chức vụ: ${e['position'] ?? 'chưa có'}'
-            ' | kỹ năng: ${e['skills'] ?? 'chưa có'}')
+        ..writeln('NV${i + 1}'
+            ' | phòng ban: ${field(e['department'])}'
+            ' | chức vụ: ${field(e['position'])}'
+            ' | kỹ năng: ${field(e['skills'])}')
         ..writeln('   Đã hoàn thành ${done.length}/${mine.length} việc'
             ', đúng hạn $onTime/${withDue.length}'
             ', chấm công 30 ngày qua: $days lần');
@@ -109,8 +111,9 @@ class AiRecommender {
           '(3) hoàn thành đúng hạn; (4) chấm công đầy đủ. '
           'Không tính điểm số, hãy so sánh định tính.')
       ..write('Trả về mảng JSON theo thứ tự phù hợp giảm dần, mỗi phần tử gồm '
-          '"employee" (số thứ tự ở danh sách trên), "rank" (từ 1) và '
-          '"reasoning" (lý do ngắn gọn bằng tiếng Việt).');
+          '"employee" (số trong mã NV ở danh sách trên, vd NV2 thì ghi 2), '
+          '"rank" (từ 1) và "reasoning" (lý do ngắn gọn bằng tiếng Việt). '
+          'Trong "reasoning" hãy gọi người được chọn bằng mã NV, không đặt tên.');
     return sb.toString();
   }
 
@@ -142,6 +145,12 @@ class AiRecommender {
 
   /// Bỏ xuống dòng, cắt độ dài, che email và dãy số dài (SĐT, CCCD, số thẻ)
   /// trước khi gửi ra dịch vụ bên ngoài.
+  /// Như [clean] nhưng cho ô có thể trống của hồ sơ nhân viên.
+  static String field(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? 'chưa có' : clean(text);
+  }
+
   static String clean(String raw) {
     final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
     final short = text.length > _maxInput ? text.substring(0, _maxInput) : text;
