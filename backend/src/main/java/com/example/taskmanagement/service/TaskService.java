@@ -105,12 +105,12 @@ public class TaskService {
     public Task updateTask(Long id, UpdateTaskRequest request) {
         Task existing = taskRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Task", "id", id));
-        if (request.title() != null) existing.setTitle(request.title());
-        if (request.description() != null) existing.setDescription(request.description());
-        if (request.requiredSkills() != null) existing.setRequiredSkills(request.requiredSkills());
-        if (request.dueDate() != null) existing.setDueDate(request.dueDate());
-        if (request.status() != null) {
-            String normalized = request.status().toLowerCase();
+        if (request.getTitle() != null) existing.setTitle(request.getTitle());
+        if (request.getDescription() != null) existing.setDescription(request.getDescription());
+        if (request.getRequiredSkills() != null) existing.setRequiredSkills(request.getRequiredSkills());
+        if (request.getDueDate() != null) existing.setDueDate(request.getDueDate());
+        if (request.getStatus() != null) {
+            String normalized = request.getStatus().toLowerCase();
             existing.setStatus(normalized);
             // Đồng bộ completedAt như updateMyTaskStatus để Manager close task qua PUT
             // cũng tạo dấu thời gian hoàn thành — tránh báo cáo "đã hoàn thành nhưng
@@ -123,15 +123,15 @@ public class TaskService {
                 existing.setCompletedAt(null);
             }
         }
-        if (request.projectId() != null) {
-            Project project = projectRepository.findById(request.projectId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Project", "id", request.projectId()));
+        if (request.getProjectId() != null) {
+            Project project = projectRepository.findById(request.getProjectId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Project", "id", request.getProjectId()));
             existing.setProject(project);
         }
-        if (request.assignedToId() != null) {
-            Employee employee = employeeRepository.findById(request.assignedToId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Employee", "id", request.assignedToId()));
-            existing.setAssignedTo(employee);
+        if (request.isAssigneeProvided()) {
+            Long employeeId = request.getAssignedToId();
+            existing.setAssignedTo(employeeId == null ? null : employeeRepository.findById(employeeId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Employee", "id", employeeId)));
         }
         return taskRepository.save(existing);
     }

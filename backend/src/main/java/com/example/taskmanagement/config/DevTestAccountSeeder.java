@@ -1,6 +1,8 @@
 package com.example.taskmanagement.config;
 
+import com.example.taskmanagement.entity.Employee;
 import com.example.taskmanagement.entity.User;
+import com.example.taskmanagement.repository.EmployeeRepository;
 import com.example.taskmanagement.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Tạo sẵn vài tài khoản test cho sandbox dev — CHỈ chạy ở profile {@code dev}.
@@ -31,13 +34,16 @@ public class DevTestAccountSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DevTestAccountSeeder.class);
 
     private final UserRepository userRepository;
+    private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final String seedPassword;
 
     public DevTestAccountSeeder(UserRepository userRepository,
+                                EmployeeRepository employeeRepository,
                                 PasswordEncoder passwordEncoder,
                                 @Value("${app.dev.seed-password:DevTest@123}") String seedPassword) {
         this.userRepository = userRepository;
+        this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.seedPassword = seedPassword;
     }
@@ -55,8 +61,10 @@ public class DevTestAccountSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int created = 0;
         for (SeedAccount account : ACCOUNTS) {
-            if (userRepository.existsByEmail(account.email())
-                    || userRepository.existsByUsername(account.username())) {
+            Optional<User> existing = userRepository.findByEmail(account.email())
+                    .or(() -> userRepository.findByUsername(account.username()));
+            if (existing.isPresent()) {
+                ensureProfile(existing.get());
                 continue;
             }
             User user = new User();
@@ -65,6 +73,7 @@ public class DevTestAccountSeeder implements ApplicationRunner {
             user.setPassword(passwordEncoder.encode(seedPassword));
             user.setRole(account.role());
             userRepository.save(user);
+            ensureProfile(user);
             created++;
         }
 
@@ -77,5 +86,18 @@ public class DevTestAccountSeeder implements ApplicationRunner {
                   Mat khau chung: xem app.dev.seed-password / README (khong in ra log)
                   OTP quen mat khau co dinh: 123456 (app.password-reset.dev-otp)
                   Hop thu Mailpit: http://localhost:8025""", created);
+    }
+
+    /** Thiếu hồ sơ Employee thì xem việc và chấm công của chính mình đều trả 404. */
+    private void ensureProfile(User user) {
+        if ("ADMIN".equals(user.getRole()) || employeeRepository.existsByUser(user)) {
+            return;
+        }
+        Employee employee = new Employee();
+        employee.setUser(user);
+        employee.setFirstName(user.getUsername());
+        employee.setLastName("");
+        employee.setGroup("Nhóm Demo");
+        employeeRepository.save(employee);
     }
 }

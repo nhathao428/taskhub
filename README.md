@@ -127,6 +127,8 @@ All share the password **`DevTest@123`** (override with `DEV_SEED_PASSWORD`):
 | `employee@taskhub.dev` | EMPLOYEE |
 | `employee2@taskhub.dev` | EMPLOYEE |
 
+The manager and both employees come with an employee profile in the group `Nhóm Demo`, so they can check in and see their tasks right away. Employees only see projects whose group matches theirs.
+
 The default admin `admin@example.com` is also seeded with password `DevAdmin@123` (override with `ADMIN_PASSWORD`).
 
 ### Forgot password in dev
