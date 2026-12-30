@@ -6,6 +6,7 @@ import '../providers/data_provider.dart';
 import '../models/employee.dart';
 import '../theme/app_theme.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/responsive.dart';
 
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({super.key});
@@ -45,15 +46,17 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 TextFormField(
                   controller: firstNameCtrl,
                   decoration: InputDecoration(labelText: ctx.tr('Họ *')),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? ctx.trOnce('Bắt buộc') : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? ctx.trOnce('Bắt buộc')
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: lastNameCtrl,
                   decoration: InputDecoration(labelText: ctx.tr('Tên *')),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? ctx.trOnce('Bắt buộc') : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? ctx.trOnce('Bắt buộc')
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -70,16 +73,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(ctx.tr('Huỷ')),
-          ),
-          ElevatedButton(
-            onPressed: () async {
+          DialogButtons(
+            cancelLabel: ctx.tr('Huỷ'),
+            confirmLabel: ctx.tr('Thêm'),
+            onCancel: () => Navigator.pop(ctx),
+            onConfirm: () async {
               if (!formKey.currentState!.validate()) return;
               Navigator.pop(ctx);
-              final result =
-                  await context.read<DataProvider>().addEmployee({
+              final result = await context.read<DataProvider>().addEmployee({
                 'firstName': firstNameCtrl.text.trim(),
                 'lastName': lastNameCtrl.text.trim(),
                 if (positionCtrl.text.trim().isNotEmpty)
@@ -90,13 +91,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(result != null
-                    ? context.trOnce('Đã thêm nhân viên {name}', {'name': result.fullName})
+                    ? context.trOnce(
+                        'Đã thêm nhân viên {name}', {'name': result.fullName})
                     : context.trOnce('Thêm thất bại')),
                 backgroundColor:
                     result != null ? AppTheme.emerald500 : AppTheme.rose500,
               ));
             },
-            child: Text(ctx.tr('Thêm')),
           ),
         ],
       ),
@@ -128,12 +129,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         label: Text(context.tr('Thêm')),
       ),
       body: data.loadingEmployees
-          ? LoadingWidget(message: context.tr('Đang tải danh sách nhân viên...'))
+          ? LoadingWidget(
+              message: context.tr('Đang tải danh sách nhân viên...'))
           : data.employeesError != null
               ? _ErrorView(
                   error: data.employeesError!,
-                  onRetry: () =>
-                      context.read<DataProvider>().fetchEmployees(),
+                  onRetry: () => context.read<DataProvider>().fetchEmployees(),
                 )
               : data.employees.isEmpty
                   ? EmptyView(context.tr('Chưa có nhân viên nào'))
@@ -141,11 +142,11 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                       color: AppTheme.brand600,
                       onRefresh: () =>
                           context.read<DataProvider>().fetchEmployees(),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                        itemCount: data.employees.length,
-                        itemBuilder: (_, i) =>
-                            _EmployeeCard(employee: data.employees[i]),
+                      child: CardList(
+                        children: [
+                          for (final e in data.employees)
+                            _EmployeeCard(employee: e),
+                        ],
                       ),
                     ),
     );
@@ -157,7 +158,6 @@ class _EmployeeCard extends StatelessWidget {
 
   const _EmployeeCard({required this.employee});
 
-  // Pseudo-random tint dựa trên tên để mỗi avatar có màu nhẹ khác nhau.
   Color _tintFor(String key) {
     final palette = [
       AppTheme.brand600,
@@ -181,7 +181,6 @@ class _EmployeeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint = _tintFor(employee.fullName);
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -274,50 +273,31 @@ class _EmployeeCard extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.slate200,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(employee.fullName,
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.slate900,
-                    letterSpacing: -0.3)),
-            const SizedBox(height: 14),
-            if (employee.position != null)
-              _DetailRow(
-                  icon: Icons.work_outline_rounded, label: employee.position!),
-            if (employee.department != null)
-              _DetailRow(
-                  icon: Icons.business_outlined,
-                  label: employee.department!),
-            if (employee.hiredAt != null)
-              _DetailRow(
-                  icon: Icons.calendar_today_outlined,
-                  label: context.trOnce('Ngày vào: {date}',
-                      {'date': employee.hiredAt!.substring(0, 10)})),
-          ],
-        ),
+    showAppSheet(
+      context,
+      (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(employee.fullName,
+              style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.slate900,
+                  letterSpacing: -0.3)),
+          const SizedBox(height: 14),
+          if (employee.position != null)
+            _DetailRow(
+                icon: Icons.work_outline_rounded, label: employee.position!),
+          if (employee.department != null)
+            _DetailRow(
+                icon: Icons.business_outlined, label: employee.department!),
+          if (employee.hiredAt != null)
+            _DetailRow(
+                icon: Icons.calendar_today_outlined,
+                label: context.trOnce('Ngày vào: {date}',
+                    {'date': employee.hiredAt!.substring(0, 10)})),
+        ],
       ),
     );
   }
@@ -347,8 +327,8 @@ class _DetailRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(label,
-                style: const TextStyle(
-                    color: AppTheme.slate700, fontSize: 13.5)),
+                style:
+                    const TextStyle(color: AppTheme.slate700, fontSize: 13.5)),
           ),
         ],
       ),

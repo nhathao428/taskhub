@@ -11,6 +11,7 @@ import '../models/office_location.dart';
 import '../providers/data_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/responsive.dart';
 
 class AttendanceScreen extends StatefulWidget {
   /// mine=true: nhân viên chỉ xem lịch sử chấm công của chính mình
@@ -57,10 +58,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _refreshPosition() async {
     // Tra cứu tất cả message cần dùng trước khi await, vì context không thể
     // dùng qua async gap (use_build_context_synchronously).
-    final msgService = context.trOnce('Vui lòng bật Dịch vụ Định vị (Location).');
+    final msgService =
+        context.trOnce('Vui lòng bật Dịch vụ Định vị (Location).');
     final msgDenied = context.trOnce('Bạn từ chối quyền truy cập vị trí.');
-    final msgPermanent = context.trOnce('Quyền vị trí bị tắt vĩnh viễn. Hãy bật trong cài đặt.');
-    final msgTimeout = context.trOnce('Không lấy được vị trí GPS. Hãy ra chỗ thoáng rồi thử lại.');
+    final msgPermanent =
+        context.trOnce('Quyền vị trí bị tắt vĩnh viễn. Hãy bật trong cài đặt.');
+    final msgTimeout = context
+        .trOnce('Không lấy được vị trí GPS. Hãy ra chỗ thoáng rồi thử lại.');
     setState(() {
       _gpsLoading = true;
       _gpsError = null;
@@ -136,8 +140,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
     return g;
   }
-  double _asin(double x) =>
-      x + x * x * x / 6 + 3 * x * x * x * x * x / 40;
+
+  double _asin(double x) => x + x * x * x / 6 + 3 * x * x * x * x * x / 40;
 
   ({OfficeLocation office, double distance, bool within})? get _nearest {
     if (_pos == null || _offices.isEmpty) return null;
@@ -160,11 +164,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Future<void> _doCheckInOut({required bool isCheckIn}) async {
-    // Tra cứu translation trước await để tránh use_build_context_synchronously
-    // ngay cả khi analyzer hiện chưa flag.
     final baseKey = isCheckIn ? 'Check-in' : 'Check-out';
     final msgSuccess = context.trOnce('$baseKey thành công');
-    final msgPending = context.trOnce('$baseKey thành công – chờ quản lý duyệt');
+    final msgPending =
+        context.trOnce('$baseKey thành công – chờ quản lý duyệt');
     // Template "Lỗi: {error}" với placeholder marker để format lại sau catch.
     const errMarker = '__ERR__';
     final errorTemplate = context.trOnce('Lỗi: {error}', {'error': errMarker});
@@ -179,21 +182,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final mocked = _pos?.isMocked == true;
       if (isCheckIn) {
         rec = await ApiService.checkInSelf(
-          latitude: lat, longitude: lng, isMocked: mocked,
+          latitude: lat,
+          longitude: lng,
+          isMocked: mocked,
         );
       } else {
         rec = await ApiService.checkOutSelf(
-          latitude: lat, longitude: lng, isMocked: mocked,
+          latitude: lat,
+          longitude: lng,
+          isMocked: mocked,
         );
       }
       if (!mounted) return;
       final pending = rec.reviewStatus == 'PENDING_REVIEW';
       scaffold.showSnackBar(SnackBar(
         content: Text(pending ? msgPending : msgSuccess),
-        backgroundColor:
-            pending ? AppTheme.amber500 : AppTheme.emerald500,
+        backgroundColor: pending ? AppTheme.amber500 : AppTheme.emerald500,
       ));
-      widget.mine ? dataProvider.fetchMyAttendance() : dataProvider.fetchAttendance();
+      widget.mine
+          ? dataProvider.fetchMyAttendance()
+          : dataProvider.fetchAttendance();
     } catch (e) {
       if (!mounted) return;
       scaffold.showSnackBar(SnackBar(
@@ -211,10 +219,246 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final today = DateTime.now();
     final todayStr =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    final todayList =
-        data.attendance.where((a) => a.date == todayStr).toList()
-          ..sort((a, b) => b.attendanceId.compareTo(a.attendanceId));
+    final todayList = data.attendance.where((a) => a.date == todayStr).toList()
+      ..sort((a, b) => b.attendanceId.compareTo(a.attendanceId));
     final near = _nearest;
+
+    final map = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.slate200),
+        boxShadow: AppTheme.softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: FlutterMap(
+        mapController: _mapController,
+        options: MapOptions(
+          initialCenter: _pos != null
+              ? LatLng(_pos!.latitude, _pos!.longitude)
+              : _offices.isNotEmpty
+                  ? LatLng(_offices[0].latitude, _offices[0].longitude)
+                  : const LatLng(10.7769, 106.7009),
+          initialZoom: 15,
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.example.taskmanagement',
+          ),
+          CircleLayer(
+            circles: _offices
+                .map((o) => CircleMarker(
+                      point: LatLng(o.latitude, o.longitude),
+                      radius: o.radiusMeters.toDouble(),
+                      useRadiusInMeter: true,
+                      color: AppTheme.brand500.withValues(alpha: 0.15),
+                      borderColor: AppTheme.brand600,
+                      borderStrokeWidth: 2,
+                    ))
+                .toList(),
+          ),
+          MarkerLayer(
+            markers: [
+              ..._offices.map((o) => Marker(
+                    point: LatLng(o.latitude, o.longitude),
+                    width: 36,
+                    height: 36,
+                    child: const Icon(Icons.location_on_rounded,
+                        color: AppTheme.brand600, size: 32),
+                  )),
+              if (_pos != null)
+                Marker(
+                  point: LatLng(_pos!.latitude, _pos!.longitude),
+                  width: 40,
+                  height: 40,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.rose500,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.rose500.withValues(alpha: 0.5),
+                          blurRadius: 14,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.my_location_rounded,
+                        color: Colors.white, size: 16),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final gpsCard = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.slate200),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AppTheme.brand50,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.my_location_rounded,
+                      size: 16, color: AppTheme.brand600),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(context.tr('Vị trí GPS'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.slate900,
+                        fontSize: 14.5,
+                      )),
+                ),
+                TextButton.icon(
+                  onPressed: _gpsLoading ? null : _refreshPosition,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: Text(context.tr('Cập nhật'),
+                      style: const TextStyle(fontSize: 12.5)),
+                ),
+              ],
+            ),
+            if (_gpsLoading)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 42),
+                child: Text(context.tr('Đang lấy GPS…'),
+                    style: const TextStyle(
+                        color: AppTheme.slate500, fontSize: 12.5)),
+              ),
+            if (_gpsError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 42),
+                child: Text(_gpsError!,
+                    style:
+                        const TextStyle(color: AppTheme.rose500, fontSize: 12)),
+              ),
+            if (_pos != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 42),
+                child: Text(
+                  '${_pos!.latitude.toStringAsFixed(6)}, '
+                  '${_pos!.longitude.toStringAsFixed(6)}'
+                  '${_pos!.isMocked ? "  ⚠ mock detected" : ""}',
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'monospace',
+                      color: AppTheme.slate700),
+                ),
+              ),
+            if (near != null)
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: near.within
+                      ? AppTheme.emerald100.withValues(alpha: 0.6)
+                      : AppTheme.amber100.withValues(alpha: 0.6),
+                  border: Border.all(
+                      color: near.within
+                          ? AppTheme.emerald500
+                          : AppTheme.amber500),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      near.within
+                          ? Icons.check_circle_rounded
+                          : Icons.warning_amber_rounded,
+                      color:
+                          near.within ? AppTheme.emerald500 : AppTheme.amber500,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        near.within
+                            ? context.tr('{office} – {dist}m (trong vùng)', {
+                                'office': near.office.name,
+                                'dist': near.distance.round(),
+                              })
+                            : context.tr(
+                                '{office} – {dist}m / {max}m (ngoài vùng, sẽ chờ duyệt)',
+                                {
+                                    'office': near.office.name,
+                                    'dist': near.distance.round(),
+                                    'max': near.office.radiusMeters,
+                                  }),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: near.within
+                              ? const Color(0xFF065F46)
+                              : const Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (_offices.isEmpty && !_gpsLoading)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 42),
+                child: Text(
+                    context.tr(
+                        'Chưa có văn phòng nào được cấu hình. Liên hệ quản lý.'),
+                    style: const TextStyle(
+                        color: AppTheme.slate500, fontSize: 12)),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final buttons = Row(
+      children: [
+        Expanded(
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.login_rounded, size: 18),
+            label: const Text('Check-in'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.emerald500,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: _busy ? null : () => _doCheckInOut(isCheckIn: true),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: const Text('Check-out'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.amber500,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: _busy ? null : () => _doCheckInOut(isCheckIn: false),
+          ),
+        ),
+      ],
+    );
 
     return Scaffold(
       backgroundColor: AppTheme.slate50,
@@ -232,280 +476,75 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // MAP
-            Container(
-              height: 240,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppTheme.slate200),
-                boxShadow: AppTheme.softShadow,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: _pos != null
-                      ? LatLng(_pos!.latitude, _pos!.longitude)
-                      : _offices.isNotEmpty
-                          ? LatLng(_offices[0].latitude, _offices[0].longitude)
-                          : const LatLng(10.7769, 106.7009),
-                  initialZoom: 15,
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.taskmanagement',
-                  ),
-                  CircleLayer(
-                    circles: _offices
-                        .map((o) => CircleMarker(
-                              point: LatLng(o.latitude, o.longitude),
-                              radius: o.radiusMeters.toDouble(),
-                              useRadiusInMeter: true,
-                              color:
-                                  AppTheme.brand500.withValues(alpha: 0.15),
-                              borderColor: AppTheme.brand600,
-                              borderStrokeWidth: 2,
-                            ))
-                        .toList(),
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      ..._offices.map((o) => Marker(
-                            point: LatLng(o.latitude, o.longitude),
-                            width: 36,
-                            height: 36,
-                            child: const Icon(Icons.location_on_rounded,
-                                color: AppTheme.brand600, size: 32),
-                          )),
-                      if (_pos != null)
-                        Marker(
-                          point: LatLng(_pos!.latitude, _pos!.longitude),
-                          width: 40,
-                          height: 40,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.rose500,
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: Colors.white, width: 3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.rose500.withValues(alpha: 0.5),
-                                  blurRadius: 14,
-                                ),
-                              ],
-                            ),
-                            child: const Icon(Icons.my_location_rounded,
-                                color: Colors.white, size: 16),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // GPS status card
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppTheme.slate200),
-                boxShadow: AppTheme.softShadow,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      body: PageBody(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(kPagePadding, 4, kPagePadding, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isLandscapePhone(context))
+                SizedBox(
+                  height: 232,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppTheme.brand50,
-                          borderRadius: BorderRadius.circular(10),
+                      Expanded(child: map),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: gpsCard),
+                            const SizedBox(height: 12),
+                            buttons,
+                          ],
                         ),
-                        child: const Icon(Icons.my_location_rounded,
-                            size: 16, color: AppTheme.brand600),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(context.tr('Vị trí GPS'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.slate900,
-                            fontSize: 14.5,
-                          )),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: _gpsLoading ? null : _refreshPosition,
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: Text(context.tr('Cập nhật'),
-                            style: const TextStyle(fontSize: 12.5)),
                       ),
                     ],
                   ),
-                  if (_gpsLoading)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, left: 42),
-                      child: Text(context.tr('Đang lấy GPS…'),
-                          style: const TextStyle(
-                              color: AppTheme.slate500, fontSize: 12.5)),
-                    ),
-                  if (_gpsError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, left: 42),
-                      child: Text(_gpsError!,
-                          style: const TextStyle(
-                              color: AppTheme.rose500, fontSize: 12)),
-                    ),
-                  if (_pos != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, left: 42),
-                      child: Text(
-                        '${_pos!.latitude.toStringAsFixed(6)}, '
-                        '${_pos!.longitude.toStringAsFixed(6)}'
-                        '${_pos!.isMocked ? "  ⚠ mock detected" : ""}',
-                        style: const TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            color: AppTheme.slate700),
-                      ),
-                    ),
-                  if (near != null)
-                    Container(
-                      margin: const EdgeInsets.only(top: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: near.within
-                            ? AppTheme.emerald100.withValues(alpha: 0.6)
-                            : AppTheme.amber100.withValues(alpha: 0.6),
-                        border: Border.all(
-                            color: near.within
-                                ? AppTheme.emerald500
-                                : AppTheme.amber500),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            near.within
-                                ? Icons.check_circle_rounded
-                                : Icons.warning_amber_rounded,
-                            color: near.within
-                                ? AppTheme.emerald500
-                                : AppTheme.amber500,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              near.within
-                                  ? context.tr('{office} – {dist}m (trong vùng)', {
-                                      'office': near.office.name,
-                                      'dist': near.distance.round(),
-                                    })
-                                  : context.tr(
-                                      '{office} – {dist}m / {max}m (ngoài vùng, sẽ chờ duyệt)',
-                                      {
-                                        'office': near.office.name,
-                                        'dist': near.distance.round(),
-                                        'max': near.office.radiusMeters,
-                                      }),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: near.within
-                                    ? const Color(0xFF065F46)
-                                    : const Color(0xFF92400E),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (_offices.isEmpty && !_gpsLoading)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, left: 42),
-                      child: Text(
-                          context.tr('Chưa có văn phòng nào được cấu hình. Liên hệ quản lý.'),
-                          style: const TextStyle(
-                              color: AppTheme.slate500, fontSize: 12)),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Action buttons
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.login_rounded),
-                    label: const Text('Check-in'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.emerald500,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                    ),
-                    onPressed:
-                        _busy ? null : () => _doCheckInOut(isCheckIn: true),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Check-out'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.amber500,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                    ),
-                    onPressed:
-                        _busy ? null : () => _doCheckInOut(isCheckIn: false),
-                  ),
-                ),
+                )
+              else ...[
+                SizedBox(height: 240, child: map),
+                const SizedBox(height: 12),
+                gpsCard,
+                const SizedBox(height: 12),
+                buttons,
               ],
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
 
-            _SectionHeader(
-                icon: Icons.today_rounded,
-                title: context.tr('Chấm công hôm nay'),
-                count: todayList.length),
-            const SizedBox(height: 8),
-            if (todayList.isEmpty)
-              _EmptyHint(text: context.tr('Chưa có bản ghi hôm nay'))
-            else
-              ...todayList.map((a) => _AttendanceCard(attendance: a)),
+              _SectionHeader(
+                  icon: Icons.today_rounded,
+                  title: context.tr('Chấm công hôm nay'),
+                  count: todayList.length),
+              const SizedBox(height: 8),
+              if (todayList.isEmpty)
+                _EmptyHint(text: context.tr('Chưa có bản ghi hôm nay'))
+              else
+                CardRows(
+                  gap: 8,
+                  children: [
+                    for (final a in todayList) _AttendanceCard(attendance: a),
+                  ],
+                ),
 
-            const SizedBox(height: 20),
-            _SectionHeader(
-                icon: Icons.history_rounded,
-                title: context.tr('Lịch sử chấm công'),
-                count: data.attendance.length),
-            const SizedBox(height: 8),
-            if (data.attendance.isEmpty)
-              _EmptyHint(text: context.tr('Không có dữ liệu chấm công'))
-            else
-              ...data.attendance.reversed
-                  .take(20)
-                  .map((a) => _AttendanceCard(attendance: a)),
-          ],
+              const SizedBox(height: 20),
+              _SectionHeader(
+                  icon: Icons.history_rounded,
+                  title: context.tr('Lịch sử chấm công'),
+                  count: data.attendance.length),
+              const SizedBox(height: 8),
+              if (data.attendance.isEmpty)
+                _EmptyHint(text: context.tr('Không có dữ liệu chấm công'))
+              else
+                CardRows(
+                  gap: 8,
+                  children: [
+                    for (final a in data.attendance.reversed.take(20))
+                      _AttendanceCard(attendance: a),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -563,13 +602,11 @@ class _EmptyHint extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: AppTheme.slate200, style: BorderStyle.solid),
+        border: Border.all(color: AppTheme.slate200, style: BorderStyle.solid),
       ),
       child: Row(
         children: [
-          const Icon(Icons.inbox_outlined,
-              size: 18, color: AppTheme.slate400),
+          const Icon(Icons.inbox_outlined, size: 18, color: AppTheme.slate400),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
@@ -600,7 +637,6 @@ class _AttendanceCard extends StatelessWidget {
       statusLabel = context.trOnce('Từ chối');
     }
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -632,7 +668,8 @@ class _AttendanceCard extends StatelessWidget {
               children: [
                 Text(
                   attendance.employeeName ??
-                      context.trOnce('Nhân viên #{id}', {'id': attendance.employeeId}),
+                      context.trOnce(
+                          'Nhân viên #{id}', {'id': attendance.employeeId}),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13.5,
@@ -684,8 +721,7 @@ class _AttendanceCard extends StatelessWidget {
                 ),
               const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 7, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: statusBg,
                   borderRadius: BorderRadius.circular(999),
