@@ -132,6 +132,7 @@ Nên set (không bắt buộc nhưng cần cho production thật):
 | `PWD_RESET_MAX_ATTEMPTS` | `5` | Số lần nhập sai OTP tối đa trước khi khoá mã, bắt yêu cầu mã mới (chống brute-force 6 số) |
 | `CACHE_TYPE` | `none` | Set `redis` nếu có Redis server (free tier hiếm platform nào có Redis free lâu dài, để `none` cũng chạy được) |
 | `MANAGER_PASSWORD`, `EMPLOYEE_PASSWORD` | trống — không seed | Chỉ set nếu muốn có sẵn tài khoản demo; đổi khỏi giá trị mẫu trong `render.yaml` nếu deploy thật |
+| `APP_TIMEZONE` | `Asia/Ho_Chi_Minh` | Múi giờ dùng để ghi giờ chấm công, không phụ thuộc giờ của máy chủ |
 | `SEED_SAMPLE_EMPLOYEES` | `false` | `true` để tạo ~30 nhân viên mẫu test tính năng gợi ý AI — chỉ nên bật ở bản demo |
 | `RESEND_API_KEY` | trống — không gửi email, chỉ log | Free tại resend.com/api-keys (3.000 email/tháng). Bật gửi email thật cho luồng quên mật khẩu, độc lập với `PWD_RESET_EXPOSE_TOKEN` bên dưới |
 | `RESEND_FROM` | `TaskHub <onboarding@resend.dev>` | Free tier chưa verify domain: bắt buộc dùng `onboarding@resend.dev`, và Resend chỉ gửi được tới đúng email đăng ký tài khoản Resend. Verify domain riêng tại resend.com/domains để gửi tới bất kỳ ai |
