@@ -137,19 +137,17 @@ export default function AiSuggestions() {
 
   return (
     <div>
-      {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl p-8 mb-6 text-white shadow-brand-glow bg-slate-900">
-        {/* Aurora mesh */}
+      <div className="relative overflow-hidden rounded-2xl p-4 md:p-6 mb-6 text-white shadow-brand-glow bg-slate-900">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.85),transparent_55%),radial-gradient(ellipse_at_top_right,_rgba(217,70,239,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(56,189,248,0.45),transparent_55%)]" />
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-fuchsia-500/30 rounded-full blur-3xl" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-500/30 rounded-full blur-3xl" />
         <div className="absolute inset-0 opacity-[0.04] bg-[linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] bg-[size:32px_32px]" />
-        <div className="relative flex items-center gap-3">
-          <div className="bg-white/15 backdrop-blur p-2.5 rounded-xl ring-1 ring-white/20">
+        <div className="relative flex items-center gap-4">
+          <div className="flex-shrink-0 bg-white/15 backdrop-blur p-2.5 rounded-xl ring-1 ring-white/20">
             <MdAutoAwesome className="text-3xl" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{t('AI Gợi ý nhân viên')}</h1>
+            <h1 className="text-2xl font-bold leading-8 tracking-tight">{t('AI Gợi ý nhân viên')}</h1>
             <p className="text-sm text-brand-100 mt-0.5">
               {t('Phân tích lịch sử và đề xuất người phù hợp nhất')}
             </p>
@@ -157,8 +155,7 @@ export default function AiSuggestions() {
         </div>
       </div>
 
-      {/* Form */}
-      <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-6 mb-6">
+      <div className="bg-white rounded-2xl shadow-soft ring-1 ring-slate-200/70 p-4 md:p-6 mb-6">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
@@ -170,7 +167,7 @@ export default function AiSuggestions() {
               value={taskTitle}
               onChange={(e) => setTaskTitle(e.target.value)}
               required
-              className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              className="w-full h-12 px-4 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
           </div>
 
@@ -191,7 +188,7 @@ export default function AiSuggestions() {
           <button
             type="submit"
             disabled={loading || !taskTitle.trim()}
-            className="group flex items-center justify-center gap-2 w-full sm:w-auto bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-6 py-3 rounded-xl text-sm font-semibold shadow-brand-glow disabled:shadow-none transition-colors"
+            className="group flex items-center justify-center gap-2 w-full sm:w-auto bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white h-12 px-6 rounded-xl text-sm font-semibold shadow-brand-glow disabled:shadow-none transition-colors"
           >
             {loading ? (
               <>
@@ -209,7 +206,6 @@ export default function AiSuggestions() {
         </form>
       </div>
 
-      {/* Error */}
       {error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm flex items-start gap-2">
           <span className="font-medium">{t('Lỗi:')}</span>
@@ -217,7 +213,6 @@ export default function AiSuggestions() {
         </div>
       )}
 
-      {/* Loading */}
       {loading && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
@@ -226,7 +221,6 @@ export default function AiSuggestions() {
         </div>
       )}
 
-      {/* Empty */}
       {!loading && searched && !error && results.length === 0 && (
         <div className="text-center py-16">
           <div className="inline-flex w-20 h-20 rounded-full bg-slate-100 items-center justify-center mb-4">
@@ -237,7 +231,6 @@ export default function AiSuggestions() {
         </div>
       )}
 
-      {/* Results */}
       {!loading && results.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {results.map((emp, idx) => (

@@ -22,16 +22,16 @@ export default function Modal({ isOpen, onClose, title, children }) {
         onClick={onClose}
       />
       <div className="relative bg-white rounded-2xl shadow-soft-lg ring-1 ring-slate-200/70 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200/70">
-          <h2 className="text-lg font-semibold text-slate-900 tracking-tight">{title}</h2>
+        <div className="flex items-center justify-between gap-4 px-6 py-4 short:py-3 border-b border-slate-200/70">
+          <h2 className="text-lg font-semibold leading-7 text-slate-900 tracking-tight">{title}</h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 transition-colors"
+            className="-mr-1 flex h-8 w-8 flex-shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
           >
             <MdClose className="text-2xl" />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-6 short:py-4">{children}</div>
       </div>
     </div>
   )

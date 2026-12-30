@@ -38,19 +38,16 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero */}
       <div className="relative overflow-hidden text-white bg-slate-900">
-        {/* Aurora mesh */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(31,154,150,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(19,124,121,0.50),transparent_55%)]" />
         <div className="absolute -top-32 -right-24 w-[28rem] h-[28rem] bg-brand-400/20 rounded-full blur-3xl" />
         <div className="absolute -bottom-32 -left-24 w-[32rem] h-[32rem] bg-brand-500/40 rounded-full blur-3xl" />
         <div className="absolute inset-0 opacity-[0.04] bg-[linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] bg-[size:40px_40px]" />
 
         <div className="relative max-w-6xl mx-auto px-6">
-          {/* Nav */}
           <div className="flex items-center justify-between py-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-brand-glow ring-1 ring-white/10">
+              <div className="w-10 h-10 flex-shrink-0 rounded-xl bg-brand-600 flex items-center justify-center shadow-brand-glow ring-1 ring-white/10">
                 <MdWorkspaces className="text-2xl" />
               </div>
               <span className="text-lg font-bold tracking-tight">TaskHub</span>
@@ -58,18 +55,17 @@ export default function Landing() {
             <LanguageSwitcher variant="dark" />
           </div>
 
-          {/* Hero content */}
-          <div className="py-16 md:py-24 max-w-3xl">
+          <div className="py-16 md:py-24 short:!py-8 max-w-3xl">
             <h1 className="text-3xl md:text-5xl font-bold leading-tight tracking-tight">
               {t('Quản lý công việc thông minh cho doanh nghiệp nhỏ')}
             </h1>
             <p className="mt-5 text-base md:text-lg text-brand-100 leading-relaxed">
               {t('Giao việc, theo dõi tiến độ, chấm công GPS và để AI gợi ý nhân viên phù hợp. Tất cả trong một hệ thống.')}
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
               <button
                 onClick={tryDemo}
-                className="inline-flex items-center gap-2 bg-white text-brand-700 font-semibold px-6 py-3 rounded-xl shadow-soft-lg hover:shadow-brand-glow transition-shadow"
+                className="col-span-2 inline-flex h-12 items-center justify-center gap-2 bg-white text-brand-700 font-semibold px-6 rounded-xl shadow-soft-lg hover:shadow-brand-glow transition-shadow"
               >
                 <MdPlayArrow className="text-xl" />
                 {t('Dùng thử ngay')}
@@ -77,14 +73,14 @@ export default function Landing() {
               </button>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 bg-white/10 backdrop-blur ring-1 ring-white/20 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/15 transition-all"
+                className="inline-flex h-12 items-center justify-center gap-2 bg-white/10 backdrop-blur ring-1 ring-white/20 text-white font-semibold px-6 rounded-xl hover:bg-white/15 transition-all"
               >
                 <MdLogin className="text-xl" />
                 {t('Đăng nhập')}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 text-white/90 font-semibold px-4 py-3 rounded-xl hover:text-white transition-all"
+                className="inline-flex h-12 items-center justify-center gap-2 text-white/90 font-semibold px-4 rounded-xl hover:text-white transition-all"
               >
                 <MdPersonAdd className="text-xl" />
                 {t('Đăng ký')}
@@ -97,7 +93,6 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* Features */}
       <div className="max-w-6xl mx-auto px-6 py-16">
         <h2 className="text-2xl md:text-3xl font-bold text-slate-900 text-center tracking-tight">
           {t('Tính năng nổi bật')}
@@ -117,7 +112,6 @@ export default function Landing() {
           ))}
         </div>
 
-        {/* CTA */}
         <div className="mt-14 relative overflow-hidden rounded-2xl p-8 text-center text-white shadow-brand-glow bg-slate-900">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(31,154,150,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(19,124,121,0.50),transparent_55%)]" />
           <div className="absolute -top-24 -right-24 w-72 h-72 bg-brand-500/25 rounded-full blur-3xl" />
@@ -133,14 +127,14 @@ export default function Landing() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
                 onClick={tryDemo}
-                className="inline-flex items-center gap-2 bg-white text-brand-700 font-semibold px-6 py-3 rounded-xl shadow-soft-lg hover:shadow-brand-glow transition-shadow"
+                className="inline-flex h-12 items-center justify-center gap-2 bg-white text-brand-700 font-semibold px-6 rounded-xl shadow-soft-lg hover:shadow-brand-glow transition-shadow"
               >
                 <MdPlayArrow className="text-xl" />
                 {t('Dùng thử ngay')}
               </button>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 bg-white/10 backdrop-blur ring-1 ring-white/20 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/15 transition-all"
+                className="inline-flex h-12 items-center justify-center gap-2 bg-white/10 backdrop-blur ring-1 ring-white/20 text-white font-semibold px-6 rounded-xl hover:bg-white/15 transition-all"
               >
                 <MdLogin className="text-xl" />
                 {t('Đăng nhập')}
@@ -150,7 +144,6 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* Footer */}
       <div className="border-t border-slate-200/70 py-6">
         <p className="text-center text-xs text-slate-400">
           Hệ thống Quản lý Công việc cho Doanh nghiệp Nhỏ Tích hợp AI · Đồ án cơ sở 2026
