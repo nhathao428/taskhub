@@ -14,6 +14,8 @@ import 'tasks_screen.dart';
 import 'attendance_screen.dart';
 import 'ai_suggestions_screen.dart';
 
+enum _Tab { home, employees, projects, tasks, attendance }
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -22,25 +24,16 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  int _currentIndex = 0;
+  _Tab _tab = _Tab.home;
+  String _taskFilter = 'all';
 
   /// Giữ nguyên màn đang mở (vị trí cuộn, chữ đã nhập) khi xoay máy.
   final _stackKey = GlobalKey();
 
-  static const List<Widget> _managerScreens = [
-    _DashboardHome(),
-    EmployeesScreen(),
-    ProjectsScreen(),
-    TasksScreen(),
-    AttendanceScreen(),
-  ];
-
-  static const List<Widget> _employeeScreens = [
-    _DashboardHome(),
-    ProjectsScreen(canManage: false),
-    TasksScreen(mine: true),
-    AttendanceScreen(mine: true),
-  ];
+  void _open(_Tab tab, {String? taskFilter}) => setState(() {
+        _tab = tab;
+        _taskFilter = taskFilter ?? _taskFilter;
+      });
 
   @override
   void initState() {
@@ -69,9 +62,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final isManager =
         context.watch<AuthProvider>().user?.isManagerOrAdmin ?? false;
-    final screens = isManager ? _managerScreens : _employeeScreens;
-    // Đề phòng index lệch khi vai trò đổi (vd hot-reload demo).
-    final index = _currentIndex.clamp(0, screens.length - 1);
+    final tabs = [
+      for (final t in _Tab.values)
+        if (isManager || t != _Tab.employees) t
+    ];
+    // Vai trò đổi giữa chừng làm mất tab đang mở thì về Tổng quan.
+    final index = tabs.contains(_tab) ? tabs.indexOf(_tab) : 0;
+    final screens = [
+      _DashboardHome(onOpen: _open),
+      if (isManager) const EmployeesScreen(),
+      ProjectsScreen(canManage: isManager),
+      TasksScreen(
+        mine: !isManager,
+        filter: _taskFilter,
+        onFilter: (f) => setState(() => _taskFilter = f),
+      ),
+      AttendanceScreen(mine: !isManager),
+    ];
 
     final items = <BottomNavigationBarItem>[
       BottomNavigationBarItem(
@@ -113,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _SideNav(
               items: items,
               index: index,
-              onTap: (i) => setState(() => _currentIndex = i),
+              onTap: (i) => _open(tabs[i]),
             ),
             Expanded(
               child: MediaQuery.removePadding(
@@ -138,7 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: index,
-          onTap: (i) => setState(() => _currentIndex = i),
+          onTap: (i) => _open(tabs[i]),
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: AppTheme.brand600,
@@ -227,7 +234,8 @@ class _SideNav extends StatelessWidget {
 }
 
 class _DashboardHome extends StatelessWidget {
-  const _DashboardHome();
+  final void Function(_Tab tab, {String? taskFilter}) onOpen;
+  const _DashboardHome({required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +359,9 @@ class _DashboardHome extends StatelessWidget {
                       totalTasks: totalTasks,
                       doneTasks: doneTasks,
                       pct: pct,
+                      onTap: isManager
+                          ? null
+                          : () => onOpen(_Tab.tasks, taskFilter: 'all'),
                     ),
                     const SizedBox(height: 16),
                     LayoutBuilder(
@@ -375,6 +386,7 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.brand50,
                                   title: context.tr('Nhân viên'),
                                   value: '${data.employees.length}',
+                                  onTap: () => onOpen(_Tab.employees),
                                 ),
                                 _StatCard(
                                   icon: Icons.folder_rounded,
@@ -382,6 +394,7 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.sky100,
                                   title: context.tr('Dự án'),
                                   value: '${data.projects.length}',
+                                  onTap: () => onOpen(_Tab.projects),
                                 ),
                                 _StatCard(
                                   icon: Icons.checklist_rounded,
@@ -389,6 +402,8 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.emerald100,
                                   title: context.tr('Công việc'),
                                   value: '${data.tasks.length}',
+                                  onTap: () =>
+                                      onOpen(_Tab.tasks, taskFilter: 'all'),
                                 ),
                                 _StatCard(
                                   icon: Icons.access_time_filled_rounded,
@@ -396,6 +411,7 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.amber100,
                                   title: context.tr('Chấm công hôm nay'),
                                   value: '$attendanceToday',
+                                  onTap: () => onOpen(_Tab.attendance),
                                 ),
                               ]
                             : [
@@ -405,6 +421,8 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.amber100,
                                   title: context.tr('Chờ xử lý'),
                                   value: '$pendingTasks',
+                                  onTap: () =>
+                                      onOpen(_Tab.tasks, taskFilter: 'pending'),
                                 ),
                                 _StatCard(
                                   icon: Icons.play_arrow_rounded,
@@ -412,6 +430,8 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.brand50,
                                   title: context.tr('Đang làm'),
                                   value: '$inProgressTasks',
+                                  onTap: () => onOpen(_Tab.tasks,
+                                      taskFilter: 'in_progress'),
                                 ),
                                 _StatCard(
                                   icon: Icons.task_alt_rounded,
@@ -419,6 +439,8 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.emerald100,
                                   title: context.tr('Hoàn thành'),
                                   value: '$doneTasks',
+                                  onTap: () => onOpen(_Tab.tasks,
+                                      taskFilter: 'completed'),
                                 ),
                                 _StatCard(
                                   icon: Icons.event_available_rounded,
@@ -426,16 +448,50 @@ class _DashboardHome extends StatelessWidget {
                                   bgColor: AppTheme.sky100,
                                   title: context.tr('Chấm công tháng này'),
                                   value: '$attendanceThisMonth',
+                                  onTap: () => onOpen(_Tab.attendance),
                                 ),
                               ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _TaskBreakdownCard(tasks: data.tasks),
+                    _TaskBreakdownCard(
+                      tasks: data.tasks,
+                      onOpen: (status) =>
+                          onOpen(_Tab.tasks, taskFilter: status),
+                    ),
                   ],
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Vùng bấm được bên trong một thẻ, gợn sóng theo đúng góc bo của thẻ.
+class _Tappable extends StatelessWidget {
+  final double radius;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+  final Widget child;
+  const _Tappable({
+    required this.radius,
+    required this.padding,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
     );
   }
 }
@@ -446,12 +502,14 @@ class _HeroCard extends StatelessWidget {
   final int totalTasks;
   final int doneTasks;
   final int pct;
+  final VoidCallback? onTap;
   const _HeroCard({
     required this.title,
     required this.username,
     required this.totalTasks,
     required this.doneTasks,
     required this.pct,
+    this.onTap,
   });
 
   @override
@@ -466,7 +524,8 @@ class _HeroCard extends StatelessWidget {
         boxShadow: AppTheme.softShadowMd,
       ),
       child: Stack(
-        alignment: Alignment.center,
+        // Truyền chiều cao tối thiểu xuống để vùng bấm phủ kín thẻ.
+        fit: StackFit.passthrough,
         children: [
           const Positioned.fill(
             child: AuroraBackground(
@@ -474,8 +533,10 @@ class _HeroCard extends StatelessWidget {
               child: SizedBox.shrink(),
             ),
           ),
-          Padding(
+          _Tappable(
+            radius: 22,
             padding: const EdgeInsets.all(18),
+            onTap: onTap,
             child: Row(
               children: [
                 Expanded(
@@ -483,14 +544,22 @@ class _HeroCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                              child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                            ),
+                          )),
+                          if (onTap != null)
+                            const Icon(Icons.chevron_right_rounded,
+                                color: Colors.white, size: 22),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -573,6 +642,7 @@ class _StatCard extends StatelessWidget {
   final Color bgColor;
   final String title;
   final String value;
+  final VoidCallback onTap;
 
   const _StatCard({
     required this.icon,
@@ -580,62 +650,74 @@ class _StatCard extends StatelessWidget {
     required this.bgColor,
     required this.title,
     required this.value,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppTheme.slate200),
         boxShadow: AppTheme.softShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Tiêu đề dài (vd "CHẤM CÔNG HÔM NAY") phải co lại, nếu không
-              // Row sẽ tràn ở máy màn hẹp (360dp trở xuống).
-              Expanded(
-                child: Text(
-                  title.toUpperCase(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: AppTheme.slate500,
+      child: _Tappable(
+        radius: 18,
+        padding: const EdgeInsets.all(14),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Tiêu đề dài (vd "CHẤM CÔNG HÔM NAY") phải co lại, nếu không
+                // Row sẽ tràn ở máy màn hẹp (360dp trở xuống).
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: AppTheme.slate500,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(10),
+                const SizedBox(width: 8),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
                 ),
-                child: Icon(icon, color: color, size: 18),
-              ),
-            ],
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.slate900,
-              letterSpacing: -0.6,
+              ],
             ),
-          ),
-        ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.slate900,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    color: AppTheme.slate400),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -643,7 +725,8 @@ class _StatCard extends StatelessWidget {
 
 class _TaskBreakdownCard extends StatelessWidget {
   final List tasks;
-  const _TaskBreakdownCard({required this.tasks});
+  final ValueChanged<String> onOpen;
+  const _TaskBreakdownCard({required this.tasks, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -655,17 +738,20 @@ class _TaskBreakdownCard extends StatelessWidget {
           label: context.tr('Chờ xử lý'),
           count: pending,
           color: AppTheme.amber500,
-          bgColor: AppTheme.amber100),
+          bgColor: AppTheme.amber100,
+          onTap: () => onOpen('pending')),
       _TaskStatusRow(
           label: context.tr('Đang thực hiện'),
           count: progress,
           color: AppTheme.brand600,
-          bgColor: AppTheme.brand50),
+          bgColor: AppTheme.brand50,
+          onTap: () => onOpen('in_progress')),
       _TaskStatusRow(
           label: context.tr('Hoàn thành'),
           count: done,
           color: AppTheme.emerald500,
-          bgColor: AppTheme.emerald100),
+          bgColor: AppTheme.emerald100,
+          onTap: () => onOpen('completed')),
     ];
 
     return Container(
@@ -730,56 +816,64 @@ class _TaskStatusRow extends StatelessWidget {
   final int count;
   final Color color;
   final Color bgColor;
+  final VoidCallback onTap;
 
   const _TaskStatusRow({
     required this.label,
     required this.count,
     required this.color,
     required this.bgColor,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: bgColor.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.slate700,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+      child: _Tappable(
+        radius: 12,
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        onTap: onTap,
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: AppTheme.slate700,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '$count',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color,
-                fontSize: 13,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                  fontSize: 13,
+                ),
               ),
             ),
-          ),
-        ],
+            const Icon(Icons.chevron_right_rounded,
+                color: AppTheme.slate400, size: 18),
+          ],
+        ),
       ),
     );
   }

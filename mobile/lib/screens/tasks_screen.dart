@@ -16,15 +16,23 @@ class TasksScreen extends StatefulWidget {
   /// (gọi /api/tasks/me + PATCH status). mine=false: quản lý xem toàn bộ.
   final bool mine;
 
-  const TasksScreen({super.key, this.mine = false});
+  /// Trạng thái đang lọc, hoặc 'all'. Dashboard giữ giá trị này để ô ở Tổng quan
+  /// mở được thẳng danh sách đã lọc.
+  final String filter;
+  final ValueChanged<String> onFilter;
+
+  const TasksScreen({
+    super.key,
+    this.mine = false,
+    required this.filter,
+    required this.onFilter,
+  });
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
 class _TasksScreenState extends State<TasksScreen> {
-  String _filter = 'all';
-
   Future<void> _load() => widget.mine
       ? context.read<DataProvider>().fetchMyTasks()
       : context.read<DataProvider>().fetchTasks();
@@ -40,8 +48,8 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   List<Task> _filteredTasks(List<Task> tasks) {
-    if (_filter == 'all') return tasks;
-    return tasks.where((t) => t.status == _filter).toList();
+    if (widget.filter == 'all') return tasks;
+    return tasks.where((t) => t.status == widget.filter).toList();
   }
 
   void _showAddDialog() {
@@ -217,29 +225,29 @@ class _TasksScreenState extends State<TasksScreen> {
                     _FilterChip(
                         label: context.tr('Tất cả'),
                         count: data.tasks.length,
-                        selected: _filter == 'all',
-                        onTap: () => setState(() => _filter = 'all')),
+                        selected: widget.filter == 'all',
+                        onTap: () => widget.onFilter('all')),
                     _FilterChip(
                         label: context.tr('Chờ xử lý'),
                         count: data.tasks
                             .where((t) => t.status == 'pending')
                             .length,
-                        selected: _filter == 'pending',
-                        onTap: () => setState(() => _filter = 'pending')),
+                        selected: widget.filter == 'pending',
+                        onTap: () => widget.onFilter('pending')),
                     _FilterChip(
                         label: context.tr('Đang làm'),
                         count: data.tasks
                             .where((t) => t.status == 'in_progress')
                             .length,
-                        selected: _filter == 'in_progress',
-                        onTap: () => setState(() => _filter = 'in_progress')),
+                        selected: widget.filter == 'in_progress',
+                        onTap: () => widget.onFilter('in_progress')),
                     _FilterChip(
                         label: context.tr('Hoàn thành'),
                         count: data.tasks
                             .where((t) => t.status == 'completed')
                             .length,
-                        selected: _filter == 'completed',
-                        onTap: () => setState(() => _filter = 'completed')),
+                        selected: widget.filter == 'completed',
+                        onTap: () => widget.onFilter('completed')),
                   ],
                 ),
               ),
@@ -269,6 +277,8 @@ class _TasksScreenState extends State<TasksScreen> {
               : tasks.isEmpty
                   ? EmptyView(context.tr('Không có công việc nào'))
                   : RefreshIndicator(
+                      // Đổi bộ lọc thì xem danh sách mới từ đầu.
+                      key: ValueKey(widget.filter),
                       color: AppTheme.brand600,
                       onRefresh: _load,
                       child: CardList(
@@ -285,7 +295,7 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 }
 
-class _FilterChip extends StatelessWidget {
+class _FilterChip extends StatefulWidget {
   final String label;
   final int count;
   final bool selected;
@@ -299,14 +309,35 @@ class _FilterChip extends StatelessWidget {
   });
 
   @override
+  State<_FilterChip> createState() => _FilterChipState();
+}
+
+class _FilterChipState extends State<_FilterChip> {
+  @override
+  void didUpdateWidget(_FilterChip old) {
+    super.didUpdateWidget(old);
+    if (!widget.selected || old.selected) return;
+    // Máy hẹp không đủ chỗ cho bốn nút: nút vừa chọn mà bị khuất (bên phải hoặc
+    // bên trái) thì cuộn vừa đủ để thấy.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      Scrollable.ensureVisible(context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final selected = widget.selected;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
+          onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -320,7 +351,7 @@ class _FilterChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label,
+                Text(widget.label,
                     style: TextStyle(
                       color: selected ? Colors.white : AppTheme.slate700,
                       fontWeight: FontWeight.w700,
@@ -336,7 +367,7 @@ class _FilterChip extends StatelessWidget {
                         : AppTheme.slate100,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('$count',
+                  child: Text('${widget.count}',
                       style: TextStyle(
                         color: selected ? Colors.white : AppTheme.slate500,
                         fontSize: 11,
