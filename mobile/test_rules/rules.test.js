@@ -109,6 +109,21 @@ test('nhân viên: chỉ quản lý được thêm hồ sơ', async () => {
   await assertFails(setDoc(doc(db('an'), 'employees/51'), newEmployee()));
 });
 
+test('nhân viên: quản lý xếp nhóm xong thì thấy dự án cùng nhóm', async () => {
+  const mine = (group) => getDocs(query(collection(db('binh'), 'projects'), where('group', '==', group)));
+  await assertFails(mine('Nhóm A'));
+  await assertSucceeds(updateDoc(doc(db('sep'), 'employees/2'), { group: 'Nhóm A' }));
+  await assertSucceeds(mine('Nhóm A'));
+  await assertSucceeds(updateDoc(doc(db('sep'), 'employees/2'), { group: null }));
+  await assertFails(mine('Nhóm A'));
+});
+test('nhân viên: không tự xếp nhóm, quản lý không sửa được trường khác', async () => {
+  await assertFails(updateDoc(doc(db('binh'), 'employees/2'), { group: 'Nhóm A' }));
+  await assertFails(updateDoc(doc(db('sep'), 'employees/2'), { group: 'Nhóm A', uid: 'sep' }));
+  await assertFails(updateDoc(doc(db('sep'), 'employees/2'), { firstName: 'Khác' }));
+  await assertFails(updateDoc(doc(db('sep'), 'employees/2'), { group: 'x'.repeat(101) }));
+});
+
 test('dự án: nhân viên chỉ xem dự án cùng nhóm', async () => {
   const of = (uid, ...c) => getDocs(query(collection(db(uid), 'projects'), ...c));
   await assertSucceeds(of('an', where('group', '==', 'Nhóm A')));

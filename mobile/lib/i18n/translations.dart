@@ -107,6 +107,14 @@ const Map<String, String> en = {
   'Ngày vào: {date}': 'Hired: {date}',
   'Chức vụ': 'Position',
   'Phòng ban': 'Department',
+  'Nhóm: {name}': 'Group: {name}',
+  'Chưa có nhóm': 'No group yet',
+  'Đổi nhóm': 'Change group',
+  'Đã lưu nhóm của {name}': "Saved {name}'s group",
+  'Chỉ nhân viên cùng nhóm mới thấy dự án này':
+      'Only employees in the same group can see this project',
+  'Nhân viên chỉ thấy dự án cùng nhóm':
+      'Employees only see projects of their own group',
   'Nhóm': 'Group',
   'Kỹ năng (phân cách bởi dấu phẩy)': 'Skills (comma-separated)',
   'Đã thêm nhân viên': 'Employee added',

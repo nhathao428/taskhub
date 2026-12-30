@@ -49,6 +49,9 @@ abstract class DataSource {
   Future<List<OfficeLocation>> getOfficeLocations();
 
   Future<Employee> createEmployee(Map<String, dynamic> body);
+
+  /// Nhóm quyết định nhân viên thấy dự án nào. Chuỗi rỗng là bỏ khỏi nhóm.
+  Future<Employee> setEmployeeGroup(int employeeId, String group);
   Future<Project> createProject(Map<String, dynamic> body);
   Future<Task> createTask(Map<String, dynamic> body);
   Future<Task> updateTask(int taskId, Map<String, dynamic> body);

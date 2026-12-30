@@ -97,6 +97,11 @@ service cloud.firestore {
         && request.resource.data.skills == null
         && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && string(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.employeeId) == id;
+
+      // Quản lý xếp nhóm; các trường khác vẫn không ai sửa được từ app.
+      allow update: if isManager()
+        && changedOnly(['group'])
+        && optionalText(request.resource.data.group, 100);
     }
 
     match /projects/{id} {

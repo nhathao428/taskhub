@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../i18n/language_provider.dart';
 import '../widgets/empty_view.dart';
+import '../widgets/group_input.dart';
 import '../providers/data_provider.dart';
 import '../models/employee.dart';
 import '../theme/app_theme.dart';
@@ -31,6 +32,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final lastNameCtrl = TextEditingController();
     final positionCtrl = TextEditingController();
     final departmentCtrl = TextEditingController();
+    final groupCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
     showDialog(
@@ -68,6 +70,11 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   controller: departmentCtrl,
                   decoration: InputDecoration(labelText: ctx.tr('Phòng ban')),
                 ),
+                const SizedBox(height: 10),
+                GroupInput(
+                  controller: groupCtrl,
+                  hint: ctx.tr('Nhân viên chỉ thấy dự án cùng nhóm'),
+                ),
               ],
             ),
           ),
@@ -87,6 +94,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   'position': positionCtrl.text.trim(),
                 if (departmentCtrl.text.trim().isNotEmpty)
                   'department': departmentCtrl.text.trim(),
+                if (groupCtrl.text.trim().isNotEmpty)
+                  'group': groupCtrl.text.trim(),
               });
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -275,7 +284,7 @@ class _EmployeeCard extends StatelessWidget {
   void _showDetail(BuildContext context) {
     showAppSheet(
       context,
-      (_) => Column(
+      (sheet) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,6 +306,20 @@ class _EmployeeCard extends StatelessWidget {
                 icon: Icons.calendar_today_outlined,
                 label: context.trOnce('Ngày vào: {date}',
                     {'date': employee.hiredAt!.substring(0, 10)})),
+          _DetailRow(
+              icon: Icons.groups_outlined,
+              label: (employee.group ?? '').isEmpty
+                  ? context.trOnce('Chưa có nhóm')
+                  : context.trOnce('Nhóm: {name}', {'name': employee.group!})),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(sheet);
+              editEmployeeGroup(context, employee);
+            },
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(context.trOnce('Đổi nhóm')),
+          ),
         ],
       ),
     );

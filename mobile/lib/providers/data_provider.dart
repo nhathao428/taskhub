@@ -125,6 +125,27 @@ class DataProvider extends ChangeNotifier {
     }
   }
 
+  /// Trả về null nếu thành công, ngược lại là thông báo lỗi.
+  Future<String?> setEmployeeGroup(int employeeId, String group) async {
+    try {
+      final updated = await dataSource.setEmployeeGroup(employeeId, group);
+      _employees = [
+        for (final e in _employees) e.employeeId == employeeId ? updated : e
+      ];
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return '$e';
+    }
+  }
+
+  /// Tên các nhóm đang có ở dự án và nhân viên, để chọn thay vì gõ lại.
+  List<String> get groups => {
+        for (final p in _projects) p.group?.trim() ?? '',
+        for (final e in _employees) e.group?.trim() ?? '',
+      }.where((g) => g.isNotEmpty).toList()
+        ..sort();
+
   // ─── Projects ────────────────────────────────────────────────────────────────
 
   Future<void> fetchProjects() => _listen(

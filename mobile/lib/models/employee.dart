@@ -4,6 +4,7 @@ class Employee {
   final String lastName;
   final String? position;
   final String? department;
+  final String? group;
   final String? hiredAt;
   final bool hasAccount;
 
@@ -13,6 +14,7 @@ class Employee {
     required this.lastName,
     this.position,
     this.department,
+    this.group,
     this.hiredAt,
     this.hasAccount = true,
   });
@@ -26,6 +28,7 @@ class Employee {
       lastName: json['lastName'] as String,
       position: json['position'] as String?,
       department: json['department'] as String?,
+      group: json['group'] as String?,
       hiredAt: json['hiredAt'] as String?,
     );
   }
@@ -36,6 +39,7 @@ class Employee {
       'lastName': lastName,
       'position': position,
       'department': department,
+      'group': group,
     };
   }
 }

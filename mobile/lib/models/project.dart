@@ -5,6 +5,7 @@ class Project {
   final String startDate;
   final String? endDate;
   final String status;
+  final String? group;
 
   Project({
     required this.projectId,
@@ -13,6 +14,7 @@ class Project {
     required this.startDate,
     this.endDate,
     required this.status,
+    this.group,
   });
 
   factory Project.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class Project {
       startDate: json['startDate'] as String,
       endDate: json['endDate'] as String?,
       status: json['status'] as String? ?? 'ongoing',
+      group: json['group'] as String?,
     );
   }
 
@@ -33,6 +36,7 @@ class Project {
       'startDate': startDate,
       if (endDate != null) 'endDate': endDate,
       'status': status,
+      'group': group,
     };
   }
 }

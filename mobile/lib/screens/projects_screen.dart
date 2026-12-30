@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../i18n/language_provider.dart';
 import '../widgets/empty_view.dart';
+import '../widgets/group_input.dart';
 import '../providers/data_provider.dart';
 import '../models/project.dart';
 import '../theme/app_theme.dart';
@@ -33,6 +34,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   void _showAddDialog() {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
+    final groupCtrl = TextEditingController();
     final startCtrl = TextEditingController(
       text: DateTime.now().toIso8601String().substring(0, 10),
     );
@@ -70,6 +72,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ? ctx.trOnce('Bắt buộc')
                       : null,
                 ),
+                const SizedBox(height: 10),
+                GroupInput(
+                  controller: groupCtrl,
+                  hint: ctx.tr('Chỉ nhân viên cùng nhóm mới thấy dự án này'),
+                ),
               ],
             ),
           ),
@@ -88,6 +95,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   'description': descCtrl.text.trim(),
                 'startDate': startCtrl.text.trim(),
                 'status': 'ongoing',
+                if (groupCtrl.text.trim().isNotEmpty)
+                  'group': groupCtrl.text.trim(),
               });
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -275,6 +284,11 @@ class _ProjectCard extends StatelessWidget {
                 icon: Icons.event_outlined,
                 label: context
                     .trOnce('Kết thúc: {date}', {'date': project.endDate!})),
+          if ((project.group ?? '').isNotEmpty)
+            _DetailRow(
+                icon: Icons.groups_outlined,
+                label:
+                    context.trOnce('Nhóm: {name}', {'name': project.group!})),
         ],
       ),
     );

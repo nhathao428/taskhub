@@ -141,6 +141,16 @@ class ApiService {
     return Employee.fromJson(_unwrap(response) as Map<String, dynamic>);
   }
 
+  static Future<Employee> updateEmployee(
+      int employeeId, Map<String, dynamic> body) async {
+    final response = await _http.put(
+      Uri.parse('$_baseUrl/api/employees/$employeeId'),
+      headers: await _authHeaders(),
+      body: jsonEncode(body),
+    );
+    return Employee.fromJson(_unwrap(response) as Map<String, dynamic>);
+  }
+
   static Future<Employee> getMyProfile() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/api/employees/me'),

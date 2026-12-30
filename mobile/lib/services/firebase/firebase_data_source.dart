@@ -151,7 +151,16 @@ class FirebaseDataSource implements DataSource {
           lastName: body['lastName'] as String,
           position: body['position'] as String?,
           department: body['department'] as String?,
+          group: body['group'] as String?,
         )));
+        return _employee(await ref.get());
+      });
+
+  @override
+  Future<Employee> setEmployeeGroup(int employeeId, String group) =>
+      _guard(() async {
+        final ref = _employees.doc('$employeeId');
+        await _write(ref.update({'group': group.isEmpty ? null : group}));
         return _employee(await ref.get());
       });
 
@@ -160,6 +169,7 @@ class FirebaseDataSource implements DataSource {
     required String lastName,
     String? position,
     String? department,
+    String? group,
   }) =>
       {
         'uid': null,
@@ -167,7 +177,7 @@ class FirebaseDataSource implements DataSource {
         'lastName': lastName,
         'position': position,
         'department': department,
-        'group': null,
+        'group': group,
         'skills': null,
         'hiredAt': FieldValue.serverTimestamp(),
       };
@@ -428,6 +438,7 @@ class FirebaseDataSource implements DataSource {
       lastName: d['lastName'] as String,
       position: d['position'] as String?,
       department: d['department'] as String?,
+      group: d['group'] as String?,
       hiredAt: _time(d, 'hiredAt')?.toIso8601String(),
       hasAccount: d['uid'] != null,
     );

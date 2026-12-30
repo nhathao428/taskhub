@@ -108,6 +108,10 @@ class RestDataSource implements DataSource {
       ApiService.createEmployee(body);
 
   @override
+  Future<Employee> setEmployeeGroup(int employeeId, String group) =>
+      ApiService.updateEmployee(employeeId, {'group': group});
+
+  @override
   Future<Project> createProject(Map<String, dynamic> body) =>
       ApiService.createProject(body);
 
