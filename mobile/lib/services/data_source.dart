@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import '../config/app_config.dart';
 import '../models/attendance.dart';
+import '../models/check_in_photo.dart';
 import '../models/employee.dart';
 import '../models/employee_suggestion.dart';
 import '../models/office_location.dart';
@@ -27,6 +30,10 @@ abstract class DataSource {
   /// độ REST làm hai việc này trên web.
   bool get canManageTeam;
   int? get myEmployeeId;
+
+  /// Check-in phải qua bước chụp mặt. Chế độ REST không có: backend nhận ảnh là
+  /// chạy so khớp tự động, và quản lý xem ảnh trên web.
+  bool get asksCheckInPhoto;
 
   /// Phiên còn lưu từ lần mở app trước, hoặc null.
   Future<User?> restoreSession();
@@ -57,10 +64,14 @@ abstract class DataSource {
   Future<Task> updateTask(int taskId, Map<String, dynamic> body);
   Future<Task> updateMyTaskStatus(int taskId, String status);
   Future<Attendance> checkInSelf(
-      {double? latitude, double? longitude, bool? isMocked});
+      {double? latitude,
+      double? longitude,
+      bool? isMocked,
+      CheckInPhoto? photo});
   Future<Attendance> checkOutSelf(
       {double? latitude, double? longitude, bool? isMocked});
   Future<void> reviewAttendance(int attendanceId, {required bool approve});
+  Future<Uint8List> getCheckInPhoto(int attendanceId);
 
   Future<List<EmployeeSuggestion>> recommendEmployees(
       {required String taskTitle, String? taskDescription});

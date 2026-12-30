@@ -184,6 +184,48 @@ const Map<String, String> en = {
   'Lượt của bạn, cần quản lý khác duyệt':
       'Your own record, another manager must review it',
 
+  // --- Check-in photo ---
+  'Chụp mặt khi check-in': 'Check-in face photo',
+  'Cho phép chụp mặt bạn khi check-in?':
+      'Allow a photo of your face at check-in?',
+  'Mỗi lần check-in, app chụp một ảnh khuôn mặt và gửi kèm vị trí để quản lý xác nhận đúng người.':
+      'At each check-in the app takes one photo of your face and sends it with your location so a manager can confirm it is you.',
+  'Chỉ bạn và quản lý xem được ảnh.': 'Only you and managers can see the photo.',
+  'App không tự nhận diện khuôn mặt và không dùng ảnh vào việc khác.':
+      'The app does not run face recognition or use the photo for anything else.',
+  'Sau {days} ngày không ai xem được ảnh nữa, app xoá ảnh ở lần mở kế tiếp.':
+      'After {days} days nobody can view the photo, and the app deletes it the next time it is opened.',
+  'Không đồng ý vẫn check-in được, quản lý sẽ thấy là không có ảnh.':
+      'You can still check in without agreeing; managers will see there is no photo.',
+  'Đồng ý và mở camera': 'Agree and open camera',
+  'Không chụp, vẫn check-in': 'Check in without a photo',
+  'App chưa được dùng camera': 'Camera permission is off',
+  'Không mở được camera trước': 'Could not open the front camera',
+  'Bật quyền Camera cho TaskHub trong cài đặt của điện thoại rồi thử lại.':
+      'Turn on Camera for TaskHub in your phone settings, then try again.',
+  'Đóng ứng dụng khác đang dùng camera rồi thử lại.':
+      'Close any other app using the camera, then try again.',
+  'Vẫn check-in được khi không có ảnh, quản lý sẽ xem và duyệt.':
+      'You can still check in without a photo; a manager will review it.',
+  'Check-in không có ảnh': 'Check in without a photo',
+  'Nhìn thẳng vào camera, đủ sáng': 'Look at the camera in good light',
+  'Chụp': 'Take photo',
+  'Ảnh gửi rồi thì không đổi được': 'The photo cannot be changed once sent',
+  'Dùng ảnh này': 'Use this photo',
+  'Chụp lại': 'Retake',
+  'Xem ảnh': 'View photo',
+  'Xem ảnh rồi duyệt': 'View photo to review',
+  'Ảnh check-in': 'Check-in photo',
+  'Ảnh bị hỏng, không xem được': 'The photo is damaged and cannot be shown',
+  'GPS giả': 'Fake GPS',
+  'trong vùng': 'in range',
+  'ngoài vùng': 'out of range',
+  'không chụp ảnh': 'declined the photo',
+  'không có ảnh vì lỗi camera': 'no photo, camera error',
+  'ảnh đã hết hạn xem': 'photo expired',
+  'Bạn đã check-in hôm nay và chưa check-out.':
+      'You have checked in today and not checked out yet.',
+
   // --- Assign tasks ---
   'Giao việc': 'Assign',
   'Bỏ giao': 'Unassign',

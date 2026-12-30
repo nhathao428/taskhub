@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/attendance.dart';
+import '../models/check_in_photo.dart';
 import '../models/employee.dart';
 import '../models/employee_suggestion.dart';
 import '../models/office_location.dart';
@@ -38,6 +41,9 @@ class RestDataSource implements DataSource {
 
   @override
   int? get myEmployeeId => null;
+
+  @override
+  bool get asksCheckInPhoto => false;
 
   @override
   Future<User?> restoreSession() async {
@@ -129,7 +135,10 @@ class RestDataSource implements DataSource {
 
   @override
   Future<Attendance> checkInSelf(
-          {double? latitude, double? longitude, bool? isMocked}) =>
+          {double? latitude,
+          double? longitude,
+          bool? isMocked,
+          CheckInPhoto? photo}) =>
       ApiService.checkInSelf(
           latitude: latitude, longitude: longitude, isMocked: isMocked);
 
@@ -142,6 +151,10 @@ class RestDataSource implements DataSource {
   @override
   Future<void> reviewAttendance(int attendanceId, {required bool approve}) =>
       throw UnsupportedError('Chế độ REST duyệt chấm công trên web');
+
+  @override
+  Future<Uint8List> getCheckInPhoto(int attendanceId) =>
+      throw UnsupportedError('Chế độ REST xem ảnh check-in trên web');
 
   @override
   Future<List<EmployeeSuggestion>> recommendEmployees(

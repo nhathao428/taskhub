@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:latlong2/latlong.dart';
 
 import '../../models/attendance.dart';
+import '../../models/check_in_photo.dart';
 import '../../models/employee.dart';
 import '../../models/employee_suggestion.dart';
 import '../../models/office_location.dart';
@@ -46,6 +48,7 @@ class FirebaseDataSource implements DataSource {
   CollectionReference<_Json> get _tasks => _db.collection('tasks');
   CollectionReference<_Json> get _offices => _db.collection('officeLocations');
   CollectionReference<_Json> get _attendance => _db.collection('attendance');
+  CollectionReference<_Json> get _photos => _db.collection('attendancePhotos');
 
   String get _uid => _auth.currentUser!.uid;
 
@@ -57,6 +60,9 @@ class FirebaseDataSource implements DataSource {
 
   @override
   int? get myEmployeeId => _profile?['employeeId'] as int?;
+
+  @override
+  bool get asksCheckInPhoto => true;
 
   @override
   set onSessionExpired(void Function()? handler) => _onSessionExpired = handler;
@@ -287,14 +293,51 @@ class FirebaseDataSource implements DataSource {
   /// Chỉ 30 ngày gần nhất: mỗi bản ghi là một lượt đọc, nghe cả lịch sử của mọi
   /// người sẽ ăn hết hạn mức miễn phí khi dữ liệu lớn dần.
   @override
-  Stream<List<Attendance>> watchAttendance() => _watch(
-      _attendance.where('checkInAt',
-          isGreaterThan: DateTime.now().subtract(const Duration(days: 30))),
-      _attendanceRecord);
+  Stream<List<Attendance>> watchAttendance() {
+    unawaited(_cleanUpPhotos());
+    return _watch(
+        _attendance.where('checkInAt',
+            isGreaterThan: DateTime.now().subtract(const Duration(days: 30))),
+        _attendanceRecord);
+  }
 
   @override
-  Stream<List<Attendance>> watchMyAttendance() => _watch(
-      _attendance.where('uid', isEqualTo: _uid), _attendanceRecord);
+  Stream<List<Attendance>> watchMyAttendance() =>
+      _watch(_attendance.where('uid', isEqualTo: _uid), _attendanceRecord)
+          .map((mine) {
+        unawaited(_deletePhotos(
+            mine.where((a) => a.photoExpired).map((a) => a.attendanceId)));
+        return mine;
+      });
+
+  /// Gói miễn phí không có tự xoá theo hạn (TTL) lẫn hàm chạy theo lịch, nên
+  /// app tự xoá mỗi khi có người mở: quản lý xoá của mọi người, nhân viên xoá
+  /// của mình. Ảnh quá hạn mà chưa kịp xoá thì security rules đã khoá, không ai
+  /// đọc được.
+  Future<void> _cleanUpPhotos() async {
+    try {
+      final expired = await _attendance
+          .where('photoAt', isLessThan: DateTime.now().subtract(photoRetention))
+          .limit(200)
+          .get(const GetOptions(source: Source.server));
+      await _deletePhotos(expired.docs.map(_idOf));
+    } catch (_) {/* lần mở sau xoá tiếp */}
+  }
+
+  final _deletingPhotos = <int>{};
+
+  Future<void> _deletePhotos(Iterable<int> attendanceIds) async {
+    for (final id in attendanceIds.toList()) {
+      // Danh sách phát lại sau mỗi lần xoá; mỗi ảnh chỉ thử một lần.
+      if (!_deletingPhotos.add(id)) continue;
+      try {
+        await _write((_db.batch()
+              ..delete(_photos.doc('$id'))
+              ..update(_attendance.doc('$id'), {'photoAt': null}))
+            .commit());
+      } catch (_) {/* máy khác xoá trước, hoặc mất mạng */}
+    }
+  }
 
   @override
   Future<List<OfficeLocation>> getOfficeLocations() => _guard(() async =>
@@ -304,12 +347,15 @@ class FirebaseDataSource implements DataSource {
   Future<List<_Doc>> _activeOffices() async =>
       (await _offices.where('status', isEqualTo: 'ACTIVE').get()).docs;
 
-  /// Cùng quy tắc với `AttendanceService.checkInSelf` của backend: trong bán
-  /// kính văn phòng gần nhất thì duyệt luôn; ngoài bán kính, thiếu GPS hoặc GPS
-  /// giả thì chờ quản lý. Toạ độ chỉ dùng để tính ở đây, không lưu lại.
+  /// Lượt nào cũng chờ quản lý nhìn ảnh rồi duyệt; trong hay ngoài bán kính văn
+  /// phòng gần nhất chỉ là thông tin cho quản lý. Toạ độ chỉ dùng để tính ở đây,
+  /// không lưu lại.
   @override
   Future<Attendance> checkInSelf(
-          {double? latitude, double? longitude, bool? isMocked}) =>
+          {double? latitude,
+          double? longitude,
+          bool? isMocked,
+          CheckInPhoto? photo}) =>
       _guard(() async {
         if (await _openCheckInToday() != null) {
           throw ApiException(
@@ -320,11 +366,14 @@ class FirebaseDataSource implements DataSource {
         if (latitude != null && longitude != null && !mocked) {
           near = _nearest(await _activeOffices(), latitude, longitude);
         }
-        final approved =
+        final inOffice =
             near != null && near.distance <= near.office.radiusMeters;
         final profile = _requireProfile();
-        final ref = _attendance.doc('${_newId()}');
-        await _write(ref.set({
+        final id = '${_newId()}';
+        final ref = _attendance.doc(id);
+        final image = photo?.image;
+        final batch = _db.batch();
+        batch.set(ref, {
           'uid': _uid,
           'employeeId': profile['employeeId'],
           'employeeName': profile['employeeName'],
@@ -336,8 +385,19 @@ class FirebaseDataSource implements DataSource {
           'officeName': near?.office.name,
           'distanceMeters': near?.distance,
           'isMocked': mocked,
-          'reviewStatus': approved ? 'APPROVED' : 'PENDING_REVIEW',
-        }));
+          'inOffice': inOffice,
+          'photo': photo?.status ?? 'failed',
+          'photoAt': image == null ? null : FieldValue.serverTimestamp(),
+          'reviewStatus': 'PENDING_REVIEW',
+        });
+        if (image != null) {
+          batch.set(_photos.doc(id), {
+            'uid': _uid,
+            'takenAt': FieldValue.serverTimestamp(),
+            'image': Blob(image),
+          });
+        }
+        await _write(batch.commit());
         return _attendanceRecord(await ref.get());
       });
 
@@ -371,6 +431,17 @@ class FirebaseDataSource implements DataSource {
           if (now.data()?['reviewStatus'] == 'PENDING_REVIEW') rethrow;
           throw ApiException('Lượt này đã được quản lý khác xử lý.', 409);
         }
+      });
+
+  @override
+  Future<Uint8List> getCheckInPhoto(int attendanceId) => _guard(() async {
+        final doc = await _photos
+            .doc('$attendanceId')
+            .get(const GetOptions(source: Source.server))
+            .timeout(_timeout);
+        final image = doc.data()?['image'] as Blob?;
+        if (image == null) throw ApiException('Ảnh này đã được xoá.', 404);
+        return image.bytes;
       });
 
   /// Đọc thẳng từ server, bỏ qua cache: vừa chắc chắn dữ liệu mới nhất, vừa bắt
@@ -483,6 +554,12 @@ class FirebaseDataSource implements DataSource {
       reviewStatus: d['reviewStatus'] as String?,
       checkInOfficeName: d['officeName'] as String?,
       checkInDistanceMeters: d['distanceMeters'] as int?,
+      isMocked: d['isMocked'] == true,
+      inOffice: d['inOffice'] as bool?,
+      photo: d['photo'] as String?,
+      photoAt: _time(d, 'checkInAt') == null && d['photo'] == 'taken'
+          ? checkIn
+          : _time(d, 'photoAt'),
     );
   }
 

@@ -1,3 +1,5 @@
+import 'check_in_photo.dart';
+
 class Attendance {
   final int attendanceId;
   final int? employeeId;
@@ -14,6 +16,16 @@ class Attendance {
   /// Khoảng cách (m) tính tại thời điểm check-in.
   final int? checkInDistanceMeters;
 
+  /// Các trường dưới chỉ có ở chế độ Firebase.
+  final bool isMocked;
+  final bool? inOffice;
+
+  /// taken / refused / failed; null là lượt có từ trước khi app chụp ảnh.
+  final String? photo;
+
+  /// Lúc chụp; null khi không có ảnh hoặc ảnh đã bị xoá.
+  final DateTime? photoAt;
+
   Attendance({
     required this.attendanceId,
     this.employeeId,
@@ -24,7 +36,16 @@ class Attendance {
     this.reviewStatus,
     this.checkInOfficeName,
     this.checkInDistanceMeters,
+    this.isMocked = false,
+    this.inOffice,
+    this.photo,
+    this.photoAt,
   });
+
+  bool get photoExpired =>
+      photoAt != null && DateTime.now().difference(photoAt!) > photoRetention;
+
+  bool get canViewPhoto => photoAt != null && !photoExpired;
 
   factory Attendance.fromJson(Map<String, dynamic> json) {
     final employee = json['employee'] as Map<String, dynamic>?;

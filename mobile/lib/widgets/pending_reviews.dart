@@ -6,6 +6,7 @@ import '../models/attendance.dart';
 import '../providers/data_provider.dart';
 import '../services/data_source.dart';
 import '../theme/app_theme.dart';
+import 'check_in_photo_sheet.dart';
 
 /// Các lượt chấm công chờ quản lý duyệt. Không có lượt nào thì không chiếm chỗ.
 class PendingReviews extends StatefulWidget {
@@ -85,10 +86,6 @@ class _PendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final distance = record.checkInDistanceMeters;
-    const height = Size.fromHeight(40);
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.all(12),
@@ -110,47 +107,29 @@ class _PendingCard extends StatelessWidget {
               )),
           const SizedBox(height: 2),
           Text(
-            [
-              '${record.date} ${record.checkIn}',
-              distance == null
-                  ? context.tr('Không có vị trí')
-                  : '${record.checkInOfficeName ?? ''} ${distance}m'.trim(),
-            ].join(' · '),
+            '${record.date} ${record.checkIn} · ${checkInDetails(context, record)}',
             style: const TextStyle(color: AppTheme.slate500, fontSize: 11.5),
           ),
           const SizedBox(height: 8),
           if (mine)
             Text(context.tr('Lượt của bạn, cần quản lý khác duyệt'),
                 style: const TextStyle(color: AppTheme.slate500, fontSize: 12))
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: busy ? null : () => onReview(false),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.rose500,
-                      side: const BorderSide(color: AppTheme.rose500),
-                      minimumSize: height,
-                      padding: EdgeInsets.zero,
-                      shape: shape,
-                    ),
-                    child: Text(context.tr('Từ chối')),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: busy ? null : () => onReview(true),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: height,
-                      padding: EdgeInsets.zero,
-                      shape: shape,
-                    ),
-                    child: Text(context.tr('Duyệt')),
-                  ),
-                ),
-              ],
+          else if (!record.canViewPhoto)
+            ReviewButtons(onReview: busy ? null : onReview),
+          // Có ảnh thì nút duyệt nằm dưới ảnh: nhìn mặt rồi mới duyệt được.
+          if (record.canViewPhoto)
+            OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () => showCheckInPhoto(context, record,
+                      onReview: mine ? null : onReview),
+              icon: const Icon(Icons.face_rounded, size: 18),
+              label: Text(context.tr(mine ? 'Xem ảnh' : 'Xem ảnh rồi duyệt')),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(40),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
             ),
         ],
       ),

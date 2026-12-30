@@ -29,7 +29,8 @@ const newTask = (extra = {}) => ({
 const checkIn = (extra = {}) => ({
   uid: 'an', employeeId: 1, employeeName: 'An', checkInAt: serverTimestamp(),
   checkOutAt: null, officeId: 'hq', officeName: 'HQ', distanceMeters: 40,
-  isMocked: false, reviewStatus: 'APPROVED', ...extra,
+  isMocked: false, inOffice: true, photo: 'refused', photoAt: null,
+  reviewStatus: 'PENDING_REVIEW', ...extra,
 });
 const register = (uid, id, { user = {}, employee = {} } = {}) => {
   const d = db(uid);
@@ -63,7 +64,7 @@ beforeEach(async () => {
       'projects/11': { name: 'Q', description: null, startDate: '2026-12-01', endDate: null, status: 'ongoing', group: null },
       'tasks/20': newTask(),
       'officeLocations/hq': { name: 'HQ', latitude: 10.8, longitude: 106.7, radiusMeters: 100, status: 'ACTIVE' },
-      'attendance/30': { ...checkIn({ reviewStatus: 'PENDING_REVIEW' }), checkInAt: now },
+      'attendance/30': { ...checkIn(), checkInAt: now },
     };
     for (const [path, data] of Object.entries(seed)) await setDoc(doc(d, path), data);
   });
@@ -168,16 +169,19 @@ test('văn phòng: ai cũng xem được, chỉ quản lý được thêm', asyn
   await assertFails(setDoc(doc(db('an'), 'officeLocations/cn3'), office));
 });
 
-test('check-in: hợp lệ trong bán kính, ngoài bán kính phải chờ duyệt', async () => {
+test('check-in: chỉ được ghi trong vùng khi thật sự trong bán kính', async () => {
   const put = (id, extra, uid = 'an') => setDoc(doc(db(uid), `attendance/${id}`), checkIn(extra));
   await assertSucceeds(put(31, {}));
-  await assertSucceeds(put(32, { distanceMeters: 900, reviewStatus: 'PENDING_REVIEW' }));
-  await assertSucceeds(put(33, { officeId: null, officeName: null, distanceMeters: null, reviewStatus: 'PENDING_REVIEW' }));
-  await assertFails(put(34, { distanceMeters: 900 }));
-  await assertFails(put(35, { isMocked: true }));
-  await assertFails(put(36, { officeId: null }));
-  await assertFails(put(37, { officeId: 'khong-co' }));
+  await assertSucceeds(put(32, { distanceMeters: 900, inOffice: false }));
+  await assertSucceeds(put(33, { officeId: null, officeName: null, distanceMeters: null, inOffice: false }));
+  await assertSucceeds(put(34, { isMocked: true, inOffice: false }));
+  await assertFails(put(35, { distanceMeters: 900 }));
+  await assertFails(put(36, { isMocked: true }));
+  await assertFails(put(37, { officeId: null }));
+  await assertFails(put(38, { officeId: 'khong-co' }));
 });
+test('check-in: không ai tự duyệt được, dù đang trong vùng', () =>
+  assertFails(setDoc(doc(db('an'), 'attendance/31'), checkIn({ reviewStatus: 'APPROVED' }))));
 test('check-in: không chấm công hộ, không tự khai giờ', async () => {
   const put = (id, extra, uid = 'an') => setDoc(doc(db(uid), `attendance/${id}`), checkIn(extra));
   await assertFails(put(38, {}, 'binh'));

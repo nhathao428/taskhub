@@ -49,9 +49,10 @@ const project = (extra = {}) => ({
 const checkIn = (uid, extra = {}) => ({
   uid, employeeId: idOf(uid), employeeName: uid, checkInAt: serverTimestamp(),
   checkOutAt: null, officeId: 'hq', officeName: 'HQ', distanceMeters: 20,
-  isMocked: false, reviewStatus: 'APPROVED', ...extra,
+  isMocked: false, inOffice: true, photo: 'refused', photoAt: null,
+  reviewStatus: 'PENDING_REVIEW', ...extra,
 });
-const outside = { distanceMeters: 900, reviewStatus: 'PENDING_REVIEW' };
+const outside = { distanceMeters: 900, inOffice: false };
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -151,7 +152,7 @@ test(`${STAFF} nhân viên check-in cùng lúc: đủ bản ghi, ba quản lý c
   assert.equal(ok, STAFF);
   for (const manager of ['ql1', 'ql2', 'ql3']) {
     const pending = await getDocs(query(collection(db(manager), 'attendance'), where('reviewStatus', '==', 'PENDING_REVIEW')));
-    assert.equal(pending.size, STAFF / 4);
+    assert.equal(pending.size, STAFF);
   }
   await assertFails(updateDoc(doc(db('nv1'), 'attendance/1'), { reviewStatus: 'APPROVED' }));
 });

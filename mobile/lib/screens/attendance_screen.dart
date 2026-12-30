@@ -8,12 +8,15 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../i18n/language_provider.dart';
 import '../models/attendance.dart';
+import '../models/check_in_photo.dart';
 import '../models/office_location.dart';
 import '../providers/data_provider.dart';
 import '../services/data_source.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive.dart';
+import '../widgets/check_in_photo_sheet.dart';
 import '../widgets/pending_reviews.dart';
+import 'check_in_photo_screen.dart';
 
 class AttendanceScreen extends StatefulWidget {
   /// mine=true: nhân viên chỉ xem lịch sử chấm công của chính mình
@@ -161,6 +164,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final scaffold = ScaffoldMessenger.of(context);
     final dataProvider = context.read<DataProvider>();
 
+    final msgAlready =
+        context.trOnce('Bạn đã check-in hôm nay và chưa check-out.');
+
+    CheckInPhoto? photo;
+    if (isCheckIn && dataSource.asksCheckInPhoto) {
+      // Kiểm tra trước khi mở camera, đừng chụp mặt người ta rồi mới báo lỗi.
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      if (dataProvider.attendance.any((a) =>
+          a.employeeId == dataSource.myEmployeeId &&
+          a.date == today &&
+          a.checkOut == null)) {
+        scaffold.showSnackBar(SnackBar(
+            content: Text(msgAlready), backgroundColor: AppTheme.rose500));
+        return;
+      }
+      scaffold.clearSnackBars(); // đừng che nút ở màn chụp
+      photo = await CheckInPhotoScreen.open(context, dataSource.myEmployeeId);
+      if (photo == null || !mounted) return;
+    }
+
     setState(() => _busy = true);
     try {
       Attendance? rec;
@@ -172,6 +195,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           latitude: lat,
           longitude: lng,
           isMocked: mocked,
+          photo: photo,
         );
       } else {
         rec = await dataSource.checkOutSelf(
@@ -684,6 +708,18 @@ class _AttendanceCard extends StatelessWidget {
                       ].join(' · '),
                       style: const TextStyle(
                           fontSize: 11, color: AppTheme.slate400),
+                    ),
+                  ),
+                if (attendance.canViewPhoto)
+                  InkWell(
+                    onTap: () => showCheckInPhoto(context, attendance),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(context.tr('Xem ảnh'),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.brand600)),
                     ),
                   ),
               ],

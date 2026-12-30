@@ -53,7 +53,7 @@ flutter run
 | 👥 Quản lý nhân viên | Xem danh sách, thêm nhân viên mới |
 | 📂 Quản lý dự án | Xem danh sách, tạo dự án mới |
 | 📋 Quản lý công việc | Xem danh sách, tạo và cập nhật trạng thái công việc |
-| 🕐 Chấm công | Check-in / Check-out, xem lịch sử chấm công |
+| 🕐 Chấm công | Check-in / Check-out, xem lịch sử chấm công. Chế độ Firebase: chụp mặt khi check-in, quản lý xem ảnh rồi duyệt, ảnh khoá xem sau 7 ngày |
 | 🤖 AI Gợi ý | Nhập tiêu đề + kỹ năng, nhận top 5 nhân viên phù hợp |
 | 💬 Chat nội bộ | Chat nhóm theo dự án và chat riêng, tin hiện ngay (chỉ ở chế độ Firebase) |
 
@@ -150,6 +150,7 @@ release để bản phát hành vẫn bắt buộc HTTPS.
 |---|---|---|---|
 | Internet | `INTERNET` | (mặc định) | Gọi REST API |
 | Vị trí | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | `NSLocationWhenInUseUsageDescription` | Chấm công GPS / geofence quanh văn phòng |
+| Camera | `CAMERA` | `NSCameraUsageDescription` | Chụp mặt khi check-in (chỉ ở chế độ Firebase) |
 
 ### Phiên đăng nhập hết hạn
 

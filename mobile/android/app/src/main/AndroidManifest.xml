@@ -1,9 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Gọi REST API của backend TaskHub. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Chấm công bằng GPS (geofence quanh văn phòng). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Chụp mặt khi check-in (chế độ Firebase). Máy không có camera vẫn cài được. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <!-- Plugin camera tự xin thêm hai quyền này để quay phim; app chỉ chụp ảnh. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- allowBackup=false: JWT + thông tin tài khoản nằm trong SharedPreferences,
          không cho sao lưu/khôi phục sang máy khác (CodeQL: android backup allowed). -->
     <application

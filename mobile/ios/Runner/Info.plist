@@ -9,6 +9,8 @@
 	<key>CFBundleDisplayName</key>
 	<string>TaskHub</string>
 	<!-- Chấm công bằng GPS: geofence quanh văn phòng -->
+	<key>NSCameraUsageDescription</key>
+	<string>TaskHub chụp một ảnh khuôn mặt khi bạn check-in để quản lý xác nhận đúng người.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>TaskHub dùng vị trí của bạn để xác nhận bạn đang ở trong khu vực văn phòng khi chấm công.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

@@ -162,8 +162,8 @@ service cloud.firestore {
       allow read: if isManager()
         || (signedIn() && resource.data.uid == request.auth.uid);
 
-      // "APPROVED" chỉ hợp lệ khi khoảng cách khai báo nằm trong bán kính của
-      // một văn phòng đang hoạt động và GPS không bị giả lập.
+      // "inOffice" chỉ được ghi true khi khoảng cách khai báo nằm trong bán kính
+      // của một văn phòng đang hoạt động và GPS không bị giả lập.
       function insideOffice(d) {
         let office = get(/databases/$(database)/documents/officeLocations/$(d.officeId)).data;
         return d.isMocked == false
@@ -174,7 +174,8 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
              ['uid', 'employeeId', 'employeeName', 'checkInAt', 'checkOutAt', 'officeId',
-              'officeName', 'distanceMeters', 'isMocked', 'reviewStatus'])
+              'officeName', 'distanceMeters', 'isMocked', 'inOffice', 'photo', 'photoAt',
+              'reviewStatus'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.employeeId == profile().employeeId
         && request.resource.data.employeeName == profile().employeeName
@@ -184,9 +185,26 @@ service cloud.firestore {
         && optionalText(request.resource.data.officeName, 200)
         && (request.resource.data.distanceMeters == null
             || request.resource.data.distanceMeters >= 0)
-        && (request.resource.data.reviewStatus == 'PENDING_REVIEW'
-            || (request.resource.data.reviewStatus == 'APPROVED'
-                && insideOffice(request.resource.data)));
+        && (request.resource.data.inOffice == false
+            || (request.resource.data.inOffice == true
+                && insideOffice(request.resource.data)))
+        && validPhoto(request.resource.data)
+        // Phải có người nhìn ảnh nên không lượt nào được tự duyệt.
+        && request.resource.data.reviewStatus == 'PENDING_REVIEW';
+
+      // "taken" phải đi cùng ảnh trong cùng một batch; không chụp thì phải ghi rõ
+      // là từ chối hay máy ảnh lỗi để quản lý biết.
+      function validPhoto(d) {
+        return (d.photo == 'taken' && d.photoAt == request.time && existsAfter(photoPath(id)))
+          || (d.photo in ['refused', 'failed'] && d.photoAt == null);
+      }
+
+      // Dọn ảnh quá hạn: bỏ photoAt, chỉ khi ảnh cũng bị xoá trong cùng batch.
+      allow update: if signedIn()
+        && (resource.data.uid == request.auth.uid || isManager())
+        && changedOnly(['photoAt'])
+        && request.resource.data.photoAt == null
+        && !existsAfter(photoPath(id));
 
       // Check-out: một lần duy nhất. Trạng thái duyệt chỉ có thể đi xuống
       // PENDING_REVIEW (phát hiện GPS giả), không tự nâng lên APPROVED được.
@@ -204,6 +222,42 @@ service cloud.firestore {
         && resource.data.reviewStatus == 'PENDING_REVIEW'
         && request.resource.data.reviewStatus in ['APPROVED', 'REJECTED']
         && changedOnly(['reviewStatus']);
+    }
+
+    function photoPath(id) {
+      return /databases/$(database)/documents/attendancePhotos/$(id);
+    }
+
+    // Ảnh khuôn mặt lúc check-in, cùng ID với lượt chấm công. Để riêng khỏi
+    // attendance vì danh sách chấm công tải ngay khi mở app.
+    match /attendancePhotos/{id} {
+      // Hạn giữ ảnh. Quá hạn thì không ai đọc được nữa, kể cả khi chưa kịp xoá.
+      // Đổi số này thì đổi cả photoRetention trong lib/services/data_source.dart.
+      function expired() {
+        return request.time > resource.data.takenAt + duration.value(7, 'd');
+      }
+
+      // Chỉ get từng ảnh, không cho tải cả danh sách.
+      allow get: if signedIn()
+        && (resource.data.uid == request.auth.uid || isManager())
+        && !expired();
+
+      // Phải nằm chung batch với lượt check-in mới của chính mình (luật attendance
+      // kiểm tra uid), nên không thay được ảnh cũ hay thêm ảnh về sau.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'takenAt', 'image'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.takenAt == request.time
+        && request.resource.data.image is bytes
+        && request.resource.data.image.size() > 0
+        && request.resource.data.image.size() <= 150 * 1024
+        && !exists(/databases/$(database)/documents/attendance/$(id))
+        && getAfter(/databases/$(database)/documents/attendance/$(id)).data.photo == 'taken';
+
+      allow delete: if signedIn()
+        && (resource.data.uid == request.auth.uid || isManager())
+        && expired()
+        && getAfter(/databases/$(database)/documents/attendance/$(id)).data.photoAt == null;
     }
 
     // Chat dự án: người có tên trong memberUids và mọi quản lý. Chat riêng: đúng
