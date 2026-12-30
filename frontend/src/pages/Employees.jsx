@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { MdAdd, MdEdit, MdDelete, MdSearch } from 'react-icons/md'
 import Modal from '../components/Modal'
+import GroupField from '../components/GroupField'
 import { useEmployees } from '../hooks/useEmployees'
 import { useTranslation } from '../context/LanguageContext'
 import { EmptyState } from '../components/Illustrations'
 
-const emptyForm = { firstName: '', lastName: '', position: '', department: '', skills: '' }
+const emptyForm = { firstName: '', lastName: '', position: '', department: '', group: '', skills: '' }
 
 export default function Employees() {
   const { employees, loading, error: fetchError, createEmployee, updateEmployee, deleteEmployee } = useEmployees()
@@ -40,6 +41,7 @@ export default function Employees() {
       lastName: emp.lastName || '',
       position: emp.position || '',
       department: emp.department || '',
+      group: emp.group || '',
       skills: emp.skills || '',
     })
     setError('')
@@ -61,10 +63,11 @@ export default function Employees() {
     setSaving(true)
     setError('')
     try {
+      const payload = { ...form, group: form.group.trim() }
       if (editTarget) {
-        await updateEmployee(editTarget.employeeId ?? editTarget.id, form)
+        await updateEmployee(editTarget.employeeId ?? editTarget.id, payload)
       } else {
-        await createEmployee(form)
+        await createEmployee(payload)
       }
       setModalOpen(false)
     } catch (err) {
@@ -116,13 +119,14 @@ export default function Employees() {
                 <th>{t('Tên')}</th>
                 <th>{t('Chức vụ')}</th>
                 <th>{t('Phòng ban')}</th>
+                <th>{t('Nhóm')}</th>
                 <th>{t('Hành động')}</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-4">
+                  <td colSpan={6} className="py-4">
                     <EmptyState text={t('Không có nhân viên nào.')} />
                   </td>
                 </tr>
@@ -136,6 +140,7 @@ export default function Employees() {
                     <td className="text-slate-900">{emp.lastName}</td>
                     <td className="text-slate-600">{emp.position}</td>
                     <td className="text-slate-600">{emp.department}</td>
+                    <td className="text-slate-600">{emp.group || '-'}</td>
                     <td>
                       <button
                         onClick={() => openEdit(emp)}
@@ -211,6 +216,13 @@ export default function Employees() {
               className="field"
             />
           </div>
+          <GroupField
+            value={form.group}
+            onChange={(group) => setForm({ ...form, group })}
+            items={employees}
+            otherUrl="/api/projects"
+            hint={t('Nhân viên chỉ thấy dự án cùng nhóm.')}
+          />
           <div>
             <label className="field-label">{t('Kỹ năng')}</label>
             <textarea

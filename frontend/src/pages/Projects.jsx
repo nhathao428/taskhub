@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { MdAdd, MdEdit, MdDelete } from 'react-icons/md'
 import Modal from '../components/Modal'
+import GroupField from '../components/GroupField'
 import { useProjects } from '../hooks/useProjects'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../context/LanguageContext'
 import { EmptyState } from '../components/Illustrations'
 
-const emptyForm = { name: '', description: '', startDate: '', endDate: '', status: 'ACTIVE' }
+const emptyForm = { name: '', description: '', startDate: '', endDate: '', status: 'ACTIVE', group: '' }
 
 const statusConfig = {
   ACTIVE: { label: 'Hoạt động', cls: 'bg-green-100 text-green-700' },
@@ -52,6 +53,7 @@ export default function Projects() {
       startDate: proj.startDate ? proj.startDate.split('T')[0] : '',
       endDate: proj.endDate ? proj.endDate.split('T')[0] : '',
       status: proj.status || 'ACTIVE',
+      group: proj.group || '',
     })
     setError('')
     setModalOpen(true)
@@ -78,6 +80,7 @@ export default function Projects() {
         startDate: form.startDate || null,
         endDate: form.endDate || null,
         status: form.status,
+        group: form.group.trim(),
       }
       if (editTarget) {
         await updateProject(editTarget.projectId ?? editTarget.id, payload)
@@ -121,6 +124,7 @@ export default function Projects() {
               <tr>
                 <th>{t('Tên dự án')}</th>
                 <th>{t('Mô tả')}</th>
+                <th>{t('Nhóm')}</th>
                 <th>{t('Ngày bắt đầu')}</th>
                 <th>{t('Ngày kết thúc')}</th>
                 <th>{t('Trạng thái')}</th>
@@ -132,13 +136,14 @@ export default function Projects() {
             <tbody>
               {projects.length === 0 ? (
                 <tr>
-                  <td colSpan={isManager ? 6 : 5} className="py-4"><EmptyState text={t('Chưa có dự án nào.')} /></td>
+                  <td colSpan={isManager ? 7 : 6} className="py-4"><EmptyState text={t('Chưa có dự án nào.')} /></td>
                 </tr>
               ) : (
                 projects.map((proj, idx) => (
                   <tr key={proj.projectId ?? proj.id} className={idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/60 hover:bg-slate-100'}>
                     <td className="min-w-[10rem] whitespace-normal font-medium text-slate-900">{proj.name}</td>
                     <td className="text-slate-600 max-w-[16rem] truncate">{proj.description}</td>
+                    <td className="text-slate-600">{proj.group || '-'}</td>
                     <td className="text-slate-600">{proj.startDate ? proj.startDate.split('T')[0] : '-'}</td>
                     <td className="text-slate-600">{proj.endDate ? proj.endDate.split('T')[0] : '-'}</td>
                     <td><StatusBadge status={proj.status} /></td>
@@ -210,6 +215,13 @@ export default function Projects() {
               />
             </div>
           </div>
+          <GroupField
+            value={form.group}
+            onChange={(group) => setForm({ ...form, group })}
+            items={projects}
+            otherUrl="/api/employees"
+            hint={t('Chỉ nhân viên cùng nhóm mới thấy dự án này. Để trống thì chỉ quản lý thấy.')}
+          />
           <div>
             <label className="field-label">{t('Trạng thái')}</label>
             <select
