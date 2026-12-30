@@ -49,7 +49,6 @@ class UserServiceTest {
     @InjectMocks
     private UserService userService;
 
-    /** Register với thông tin hợp lệ → save() được gọi và password được encode */
     @Test
     void testRegister_Success() {
         RegisterRequest request = new RegisterRequest();
@@ -75,7 +74,6 @@ class UserServiceTest {
         verify(userRepository).save(any(User.class));
     }
 
-    /** Register với username đã tồn tại → ném DuplicateResourceException */
     @Test
     void testRegister_DuplicateUsername() {
         RegisterRequest request = new RegisterRequest();
@@ -89,7 +87,6 @@ class UserServiceTest {
         verify(userRepository, never()).save(any());
     }
 
-    /** Register với email đã tồn tại → ném DuplicateResourceException */
     @Test
     void testRegister_DuplicateEmail() {
         RegisterRequest request = new RegisterRequest();
@@ -104,7 +101,6 @@ class UserServiceTest {
         verify(userRepository, never()).save(any());
     }
 
-    /** loadUserByUsername với username tồn tại → trả về UserDetails đúng */
     @Test
     void testLoadUserByUsername_Found() {
         User user = new User();
@@ -123,7 +119,6 @@ class UserServiceTest {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE")));
     }
 
-    /** loadUserByUsername: user with MANAGER role → authority ROLE_MANAGER */
     @Test
     void testLoadUserByUsername_ManagerRole() {
         User user = new User();
@@ -139,7 +134,6 @@ class UserServiceTest {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER")));
     }
 
-    /** loadUserByUsername: user with ADMIN role → authority ROLE_ADMIN */
     @Test
     void testLoadUserByUsername_AdminRole() {
         User user = new User();

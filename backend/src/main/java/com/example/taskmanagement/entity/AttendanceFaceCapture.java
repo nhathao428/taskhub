@@ -64,7 +64,6 @@ public class AttendanceFaceCapture implements Serializable {
     @Column(name = "captured_at", nullable = false)
     private LocalDateTime capturedAt = LocalDateTime.now();
 
-    /** Quá thời điểm này thì job dọn dẹp sẽ xoá bản ghi. */
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 }

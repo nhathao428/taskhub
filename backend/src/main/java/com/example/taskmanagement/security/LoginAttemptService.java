@@ -33,7 +33,6 @@ public class LoginAttemptService {
         if (attempt == null) return false;
         long now = System.currentTimeMillis();
         if (attempt.lockedUntilMs > now) return true;
-        // Lock đã hết hạn — clear để cho thử lại.
         if (attempt.lockedUntilMs > 0) {
             attempts.remove(normalize(identifier));
         }

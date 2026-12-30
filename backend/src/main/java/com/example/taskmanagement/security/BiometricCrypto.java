@@ -87,7 +87,6 @@ public class BiometricCrypto {
         return encryptBytes(floatsToBytes(embedding));
     }
 
-    /** Giải mã chuỗi base64 trong DB về vector embedding. */
     public float[] decrypt(String base64Payload) {
         return bytesToFloats(decryptBytes(base64Payload));
     }
@@ -121,7 +120,6 @@ public class BiometricCrypto {
         }
     }
 
-    /** Giải mã dữ liệu nhị phân đã mã hoá bằng encryptBytes(). */
     public byte[] decryptBytes(String base64Payload) {
         requireConfigured();
         try {

@@ -35,14 +35,12 @@ public class ProjectService {
         this.employeeRepository = employeeRepository;
     }
 
-    /** Returns true when the caller holds MANAGER or ADMIN role. */
     private boolean isManagerOrAdmin(Authentication auth) {
         if (auth == null) return false;
         return auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_MANAGER"))
                 || auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
-    /** Resolves the group of the currently authenticated EMPLOYEE. */
     private Optional<String> resolveEmployeeGroup(Authentication auth) {
         if (auth == null) return Optional.empty();
         String username = auth.getName();
@@ -56,7 +54,6 @@ public class ProjectService {
         if (isManagerOrAdmin(auth)) {
             return projectRepository.findAll();
         }
-        // EMPLOYEE: return only projects belonging to their group
         Optional<String> group = resolveEmployeeGroup(auth);
         if (group.map(String::isBlank).orElse(true)) {
             return List.of();
@@ -69,7 +66,6 @@ public class ProjectService {
             return projectRepository.findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException("Project", "id", id));
         }
-        // EMPLOYEE: ensure project belongs to their group
         Optional<String> group = resolveEmployeeGroup(auth);
         if (group.map(String::isBlank).orElse(true)) {
             throw new AccessDeniedException("No group assigned to employee");

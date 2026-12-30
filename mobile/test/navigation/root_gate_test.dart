@@ -33,7 +33,6 @@ void main() {
     }
   }
 
-  /// Dựng App y như `main()`, gồm cả việc nối onSessionCleared.
   Future<void> pumpApp(WidgetTester tester) async {
     auth = AuthProvider();
     data = DataProvider();
@@ -113,7 +112,6 @@ void main() {
     await tester.pump();
     expect(find.byType(DashboardScreen), findsOneWidget);
 
-    // Backend bắt đầu từ chối token.
     ApiService.client =
         MockClient((_) async => jsonResponse({'error': 'expired'}, 401));
     try {

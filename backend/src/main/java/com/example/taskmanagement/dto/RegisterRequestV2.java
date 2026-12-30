@@ -32,7 +32,6 @@ public class RegisterRequestV2 {
     )
     private String password;
 
-    /** Convert v2 payload sang v1 DTO để tái sử dụng UserService.register(). */
     public RegisterRequest toV1() {
         RegisterRequest v1 = new RegisterRequest();
         v1.setUsername(username);

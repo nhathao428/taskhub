@@ -80,7 +80,6 @@ public class AttendanceController {
         return ResponseEntity.ok(ApiResponse.ok(attendanceService.checkOutSelf(auth, req)));
     }
 
-    /** Manager duyệt / từ chối bản ghi PENDING_REVIEW. */
     @PatchMapping("/{id}/review")
     public ResponseEntity<ApiResponse<Attendance>> review(
             @PathVariable Long id,

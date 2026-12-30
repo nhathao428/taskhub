@@ -57,8 +57,6 @@ class EmployeeControllerTest {
         return e;
     }
 
-    // ----- Authorization gates -----
-
     // RestAuthenticationEntryPoint trả 401 cho request thiếu/hỏng JWT — semantics
     // REST đúng chuẩn (401 = "authenticate", 403 = "đã auth nhưng cấm").
     @Test
@@ -84,8 +82,6 @@ class EmployeeControllerTest {
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isForbidden());
     }
-
-    // ----- Happy paths -----
 
     @Test
     @WithMockUser(roles = "MANAGER")

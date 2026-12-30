@@ -9,7 +9,6 @@ class Attendance {
   /// Trạng thái duyệt geofence: APPROVED / PENDING_REVIEW / REJECTED.
   final String? reviewStatus;
 
-  /// Tên office gần nhất gắn vào check-in (nếu có).
   final String? checkInOfficeName;
 
   /// Khoảng cách (m) tính tại thời điểm check-in.

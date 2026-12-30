@@ -37,7 +37,6 @@ public class FaceController {
         this.currentUserService = currentUserService;
     }
 
-    /** Trạng thái tính năng + đã đăng ký khuôn mặt hay chưa. */
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<Map<String, Object>>> myFaceStatus(Authentication auth) {
         Employee me = currentUserService.getCurrentEmployee(auth);
@@ -49,7 +48,6 @@ public class FaceController {
         )));
     }
 
-    /** Đăng ký (hoặc đăng ký lại, ghi đè) khuôn mặt của chính mình. */
     @PostMapping("/me/enroll")
     public ResponseEntity<ApiResponse<FaceEnrollResponse>> enrollMyFace(
             Authentication auth,
@@ -72,7 +70,6 @@ public class FaceController {
         return ResponseEntity.ok(ApiResponse.ok("Đã xoá dữ liệu khuôn mặt"));
     }
 
-    /** Quản lý xoá đăng ký của một nhân viên (nghỉ việc, hoặc cần đăng ký lại). */
     @DeleteMapping("/{employeeId}")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<String>> deleteEmployeeFace(@PathVariable Long employeeId) {

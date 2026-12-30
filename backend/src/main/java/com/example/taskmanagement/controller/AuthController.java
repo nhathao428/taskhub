@@ -49,7 +49,6 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    /** Bước 2: đặt mật khẩu mới bằng mã OTP 6 số nhận được ở bước 1 (qua email). */
     @PostMapping("/reset-password")
     public ResponseEntity<ApiResponse<String>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {

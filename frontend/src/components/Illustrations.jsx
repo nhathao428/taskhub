@@ -50,7 +50,6 @@ export function WorkspaceIllustration({ className = '' }) {
       <path d="M110 120l7 7 13-15" stroke="#FFFFFF" strokeWidth="4.5"
             strokeLinecap="round" strokeLinejoin="round" />
 
-      {/* chấm trang trí */}
       <circle cx="402" cy="208" r="9" fill="#F472B6" />
       <circle cx="60" cy="120" r="7" fill="#FBBF24" />
       <circle cx="406" cy="96" r="6" fill="#22D3EE" />
@@ -78,7 +77,6 @@ export function EmptyIllustration({ className = '' }) {
       <line x1="166" y1="142" x2="180" y2="156" stroke="#A78BFA" strokeWidth="8"
             strokeLinecap="round" />
 
-      {/* chấm trang trí */}
       <circle cx="58" cy="62" r="7" fill="#F472B6" />
       <circle cx="188" cy="66" r="9" fill="#FBBF24" />
       <circle cx="62" cy="126" r="6" fill="#22D3EE" />
@@ -86,7 +84,6 @@ export function EmptyIllustration({ className = '' }) {
   )
 }
 
-// Khối "chưa có dữ liệu" — tranh + dòng chữ, dùng trong bảng/biểu đồ rỗng.
 export function EmptyState({ text, className = '' }) {
   return (
     <div className={`flex flex-col items-center justify-center py-6 ${className}`}>

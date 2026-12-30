@@ -71,9 +71,6 @@ public class PasswordResetService {
         this.otpGenerator = otpGenerator;
     }
 
-    /**
-     * Phát mã OTP đặt lại cho email (nếu tồn tại user). Luôn trả response generic.
-     */
     @Transactional
     public ForgotPasswordResponse requestReset(String email) {
         String generic = "Nếu email tồn tại trong hệ thống, chúng tôi đã gửi mã đặt lại mật khẩu.";

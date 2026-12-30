@@ -9,7 +9,7 @@ class AppTheme {
   static const Color brand50 = Color(0xFFEEF2FF);
   static const Color brand100 = Color(0xFFE0E7FF);
   static const Color brand500 = Color(0xFF6366F1);
-  static const Color brand600 = Color(0xFF4F46E5); // primary
+  static const Color brand600 = Color(0xFF4F46E5);
   static const Color brand700 = Color(0xFF4338CA);
 
   // Accent colors (khớp StatCard palette web)
@@ -22,7 +22,6 @@ class AppTheme {
   static const Color fuchsia500 = Color(0xFFD946EF);
   static const Color rose500 = Color(0xFFF43F5E);
 
-  // Slate (text + bg)
   static const Color slate950 = Color(0xFF020617);
   static const Color slate900 = Color(0xFF0F172A);
   static const Color slate800 = Color(0xFF1E293B);
@@ -98,7 +97,6 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: slate50,
-      // Subtle letter-spacing để typography hợp với Inter-style của web
       textTheme: const TextTheme(
         headlineSmall: TextStyle(
           fontWeight: FontWeight.bold,

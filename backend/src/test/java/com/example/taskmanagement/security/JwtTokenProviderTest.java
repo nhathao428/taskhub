@@ -22,7 +22,6 @@ class JwtTokenProviderTest {
         jwtTokenProvider.init();
     }
 
-    /** generateTokenFromUsername + parseUsername → token hợp lệ trả username. */
     @Test
     void testGenerateAndValidateToken() {
         String token = jwtTokenProvider.generateTokenFromUsername("testuser");
@@ -31,13 +30,11 @@ class JwtTokenProviderTest {
         assertEquals("testuser", jwtTokenProvider.parseUsername(token));
     }
 
-    /** parseUsername với chuỗi rác → null. */
     @Test
     void testParseUsername_InvalidToken() {
         assertNull(jwtTokenProvider.parseUsername("this.is.not.a.valid.token"));
     }
 
-    /** parseUsername với token đã hết hạn → null. */
     @Test
     void testParseUsername_ExpiredToken() {
         ReflectionTestUtils.setField(jwtTokenProvider, "jwtExpirationMs", -1000L);

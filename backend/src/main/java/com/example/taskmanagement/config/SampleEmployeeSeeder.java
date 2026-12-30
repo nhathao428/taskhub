@@ -48,13 +48,11 @@ public class SampleEmployeeSeeder implements ApplicationRunner {
         this.employeeRepository = employeeRepository;
     }
 
-    // Họ.
     private static final String[] SURNAMES = {
             "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng",
             "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Đinh", "Tô", "Mai", "Trịnh"
     };
 
-    // Đệm + tên.
     private static final String[] MIDDLE_GIVEN = {
             "Văn An", "Thị Bình", "Hoàng Cường", "Minh Đức", "Thị Hoa", "Văn Khoa", "Thị Lan",
             "Quốc Bảo", "Thị Mai", "Văn Nam", "Thị Ngọc", "Hữu Phúc", "Thị Quỳnh", "Văn Sơn",
@@ -62,7 +60,6 @@ public class SampleEmployeeSeeder implements ApplicationRunner {
             "Thị Yến", "Văn Hùng", "Thị Hương", "Đức Anh", "Thảo Vy"
     };
 
-    /** Một phòng ban: tên, danh sách chức danh, và pool kỹ năng để bốc ra. */
     private record Dept(String name, String group, String[] positions, String[] skills) {}
 
     private static final Dept[] DEPARTMENTS = {
