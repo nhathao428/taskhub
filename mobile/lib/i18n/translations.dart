@@ -1,3 +1,5 @@
+import 'chat_translations.dart';
+
 /// Bảng dịch tiếng Anh. Khóa = chuỗi tiếng Việt gốc (giống quy ước bên frontend).
 /// - locale 'vi' → trả về key (Vietnamese gốc)
 /// - locale 'en' → tra cứu bảng dưới; không có thì fallback về key
@@ -170,6 +172,18 @@ const Map<String, String> en = {
   'Đã duyệt': 'Approved',
   'Đã từ chối': 'Rejected',
   'Chờ duyệt': 'Pending review',
+  'Không có vị trí': 'No location',
+  'Lượt của bạn, cần quản lý khác duyệt':
+      'Your own record, another manager must review it',
+
+  // --- Assign tasks ---
+  'Giao việc': 'Assign',
+  'Bỏ giao': 'Unassign',
+  'Tìm nhân viên để giao': 'Find an employee to assign',
+  'Không tìm thấy nhân viên': 'No employee found',
+  'Chưa có tài khoản, sẽ không thấy việc': 'No account yet, will not see the task',
+  'Đã giao cho {name}': 'Assigned to {name}',
+  'Đã bỏ giao công việc': 'Task unassigned',
   'Khoảng cách: {m}m': 'Distance: {m}m',
   'Ngoài bán kính cho phép': 'Outside the allowed radius',
   'Trong phạm vi văn phòng': 'Within office radius',
@@ -210,6 +224,6 @@ String _interpolate(String template, Map<String, Object?> params) {
 
 String translate(String locale, String key, [Map<String, Object?> params = const {}]) {
   if (locale == 'vi') return _interpolate(key, params);
-  final translated = en[key];
+  final translated = en[key] ?? chatEn[key];
   return _interpolate(translated ?? key, params);
 }

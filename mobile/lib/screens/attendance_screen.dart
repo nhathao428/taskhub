@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -9,9 +10,10 @@ import '../i18n/language_provider.dart';
 import '../models/attendance.dart';
 import '../models/office_location.dart';
 import '../providers/data_provider.dart';
-import '../services/api_service.dart';
+import '../services/data_source.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive.dart';
+import '../widgets/pending_reviews.dart';
 
 class AttendanceScreen extends StatefulWidget {
   /// mine=true: nhân viên chỉ xem lịch sử chấm công của chính mình
@@ -49,7 +51,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _loadOffices() async {
     try {
-      final list = await ApiService.getOfficeLocations(activeOnly: true);
+      final list = await dataSource.getOfficeLocations();
       if (!mounted) return;
       setState(() => _offices = list);
     } catch (_) {/* ignore */}
@@ -121,27 +123,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   double _distance(double lat1, double lng1, double lat2, double lng2) {
     const r = 6371000.0;
-    final dLat = (lat2 - lat1) * 3.141592653589793 / 180;
-    final dLng = (lng2 - lng1) * 3.141592653589793 / 180;
-    final a = (1 - _cos(dLat)) / 2 +
-        _cos(lat1 * 3.141592653589793 / 180) *
-            _cos(lat2 * 3.141592653589793 / 180) *
-            (1 - _cos(dLng)) /
-            2;
-    return 2 * r * _asin(_sqrt(a));
+    final dLat = (lat2 - lat1) * pi / 180;
+    final dLng = (lng2 - lng1) * pi / 180;
+    final a = pow(sin(dLat / 2), 2) +
+        cos(lat1 * pi / 180) * cos(lat2 * pi / 180) * pow(sin(dLng / 2), 2);
+    return 2 * r * asin(sqrt(a));
   }
-
-  double _cos(double x) =>
-      1 - x * x / 2 + x * x * x * x / 24 - x * x * x * x * x * x / 720;
-  double _sqrt(double x) => x <= 0 ? 0 : _sqrtIter(x, x / 2);
-  double _sqrtIter(double x, double g) {
-    for (var i = 0; i < 12; i++) {
-      g = (g + x / g) / 2;
-    }
-    return g;
-  }
-
-  double _asin(double x) => x + x * x * x / 6 + 3 * x * x * x * x * x / 40;
 
   ({OfficeLocation office, double distance, bool within})? get _nearest {
     if (_pos == null || _offices.isEmpty) return null;
@@ -181,13 +168,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final lng = _pos?.longitude;
       final mocked = _pos?.isMocked == true;
       if (isCheckIn) {
-        rec = await ApiService.checkInSelf(
+        rec = await dataSource.checkInSelf(
           latitude: lat,
           longitude: lng,
           isMocked: mocked,
         );
       } else {
-        rec = await ApiService.checkOutSelf(
+        rec = await dataSource.checkOutSelf(
           latitude: lat,
           longitude: lng,
           isMocked: mocked,
@@ -511,6 +498,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 buttons,
               ],
               const SizedBox(height: 20),
+
+              if (dataSource.canManageTeam) const PendingReviews(),
 
               _SectionHeader(
                   icon: Icons.today_rounded,

@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Cấu hình project Firebase của từng máy
+google-services.json
+
+# Firebase Emulator
+*-debug.log
+/test_rules/node_modules

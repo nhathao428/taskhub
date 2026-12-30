@@ -55,6 +55,7 @@ flutter run
 | 📋 Quản lý công việc | Xem danh sách, tạo và cập nhật trạng thái công việc |
 | 🕐 Chấm công | Check-in / Check-out, xem lịch sử chấm công |
 | 🤖 AI Gợi ý | Nhập tiêu đề + kỹ năng, nhận top 5 nhân viên phù hợp |
+| 💬 Chat nội bộ | Chat nhóm theo dự án và chat riêng, tin hiện ngay (chỉ ở chế độ Firebase) |
 
 ---
 

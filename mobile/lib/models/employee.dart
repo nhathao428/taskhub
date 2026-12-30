@@ -5,6 +5,7 @@ class Employee {
   final String? position;
   final String? department;
   final String? hiredAt;
+  final bool hasAccount;
 
   Employee({
     required this.employeeId,
@@ -13,6 +14,7 @@ class Employee {
     this.position,
     this.department,
     this.hiredAt,
+    this.hasAccount = true,
   });
 
   String get fullName => '$firstName $lastName'.trim();
