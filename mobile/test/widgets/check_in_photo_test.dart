@@ -160,16 +160,14 @@ void main() {
     await waitFor(tester, find.text('Dùng ảnh này'));
   }
 
-  testWidgets('lần đầu hỏi ý kiến, chụp, xem lại rồi mới check-in',
+  testWidgets('bấm Check-in là mở thẳng camera, chụp, xem lại rồi mới gửi',
       (tester) async {
     await show(tester);
     await tap(tester, 'Check-in');
-    expect(find.text('Cho phép chụp mặt bạn khi check-in?'), findsOneWidget);
-    expect(camera.opened, 0, reason: 'chưa đồng ý thì chưa mở camera');
-
-    await tap(tester, 'Đồng ý và mở camera');
     expect(camera.running, 1);
     expect(camera.askedAudio, isFalse);
+    expect(find.text('Chỉ bạn và quản lý xem được ảnh, trong 7 ngày.'),
+        findsOneWidget);
     await shoot(tester);
     expect(camera.running, 0, reason: 'xem lại ảnh thì camera phải tắt');
     expect(camera.lastFile!.existsSync(), isFalse,
@@ -182,17 +180,12 @@ void main() {
     expect(img.decodeJpg(photo.image!)!.width, 480);
     expect(
         find.text('Check-in thành công – chờ quản lý duyệt'), findsOneWidget);
-
-    await tap(tester, 'Check-in');
-    expect(find.text('Chụp'), findsOneWidget,
-        reason: 'đồng ý rồi, không hỏi lại');
   });
 
   testWidgets('chụp lại dùng ảnh mới, quay lại thì không check-in',
       (tester) async {
     await show(tester);
     await tap(tester, 'Check-in');
-    await tap(tester, 'Đồng ý và mở camera');
     await shoot(tester);
     await tap(tester, 'Chụp lại');
     expect(camera.running, 1);
@@ -202,30 +195,13 @@ void main() {
     expect(source.checkIns, isEmpty);
   });
 
-  testWidgets('không đồng ý vẫn check-in được, lần sau hỏi lại',
-      (tester) async {
+  testWidgets('không muốn chụp vẫn check-in được', (tester) async {
     await show(tester);
     await tap(tester, 'Check-in');
     await tap(tester, 'Không chụp, vẫn check-in');
     expect(source.checkIns.single!.status, 'refused');
     expect(source.checkIns.single!.image, isNull);
-    expect(camera.opened, 0);
-
-    await tap(tester, 'Check-in');
-    await tap(tester, 'Đồng ý và mở camera');
-    await tap(tester, 'Không chụp, vẫn check-in');
-    expect(source.checkIns.last!.status, 'refused');
-    await tap(tester, 'Check-in');
-    expect(find.text('Cho phép chụp mặt bạn khi check-in?'), findsOneWidget,
-        reason: 'đổi ý ở màn camera là rút lại đồng ý');
-  });
-
-  testWidgets('lời đồng ý riêng cho từng nhân viên trên cùng máy',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({'checkin_photo_consent_7': true});
-    await show(tester);
-    await tap(tester, 'Check-in');
-    expect(find.text('Cho phép chụp mặt bạn khi check-in?'), findsOneWidget);
+    expect(camera.running, 0);
   });
 
   testWidgets('không có camera trước, hoặc chụp lỗi: vẫn có đường check-in',
@@ -233,7 +209,6 @@ void main() {
     camera.lens = null;
     await show(tester);
     await tap(tester, 'Check-in');
-    await tap(tester, 'Đồng ý và mở camera');
     expect(find.text('Không mở được camera trước'), findsOneWidget);
 
     camera
@@ -252,7 +227,6 @@ void main() {
     camera.denied = true;
     await show(tester);
     await tap(tester, 'Check-in');
-    await tap(tester, 'Đồng ý và mở camera');
     expect(find.text('App chưa được dùng camera'), findsOneWidget);
     await tap(tester, 'Check-in không có ảnh');
     expect(source.checkIns.single!.status, 'refused');
@@ -261,7 +235,6 @@ void main() {
   testWidgets('app ra nền thì tắt camera, quay lại thì mở lại', (tester) async {
     await show(tester);
     await tap(tester, 'Check-in');
-    await tap(tester, 'Đồng ý và mở camera');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await settle(tester);
     expect(camera.running, 0);
@@ -305,7 +278,6 @@ void main() {
     testWidgets('màn $name: các bước không tràn', (tester) async {
       await show(tester, size: size, textScale: scale);
       await tap(tester, 'Check-in');
-      await tap(tester, 'Đồng ý và mở camera');
       expect(find.text('Chụp'), findsOneWidget);
       await shoot(tester);
     });

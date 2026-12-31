@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../i18n/language_provider.dart';
 import '../models/check_in_photo.dart';
@@ -12,25 +11,20 @@ import '../services/photo_shrinker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gradient_button.dart';
 
-/// Xin đồng ý (lần đầu), mở camera trước, chụp, xem lại. Trả về null nếu người
-/// dùng quay lại mà không check-in.
-///
-/// Lời đồng ý lưu trên máy theo từng nhân viên; chọn không chụp là rút lại, lần
-/// sau app hỏi lại từ đầu.
+/// Mở thẳng camera trước, chụp, xem lại. Lần đầu điện thoại tự hỏi quyền camera.
+/// Trả về null nếu người dùng quay lại mà không check-in.
 class CheckInPhotoScreen extends StatefulWidget {
-  final int? employeeId;
+  const CheckInPhotoScreen({super.key});
 
-  const CheckInPhotoScreen({super.key, required this.employeeId});
-
-  static Future<CheckInPhoto?> open(BuildContext context, int? employeeId) =>
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => CheckInPhotoScreen(employeeId: employeeId)));
+  static Future<CheckInPhoto?> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const CheckInPhotoScreen()));
 
   @override
   State<CheckInPhotoScreen> createState() => _CheckInPhotoScreenState();
 }
 
-enum _Step { loading, consent, camera, review, failed }
+enum _Step { loading, camera, review, failed }
 
 class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
     with WidgetsBindingObserver {
@@ -45,13 +39,11 @@ class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
   /// Người dùng không cấp quyền camera cho app, khác với máy ảnh hỏng.
   bool _permissionDenied = false;
 
-  String get _consentKey => 'checkin_photo_consent_${widget.employeeId}';
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _begin();
+    _openCamera();
   }
 
   @override
@@ -76,31 +68,7 @@ class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
     }
   }
 
-  Future<void> _begin() async {
-    _opening = true;
-    final prefs = await SharedPreferences.getInstance();
-    _opening = false;
-    if (!mounted) return;
-    if (prefs.getBool(_consentKey) ?? false) {
-      await _openCamera();
-    } else {
-      setState(() => _step = _Step.consent);
-    }
-  }
-
-  Future<void> _agree() async {
-    setState(() => _step = _Step.loading);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_consentKey, true);
-    if (mounted) await _openCamera();
-  }
-
-  Future<void> _refuse() async {
-    final navigator = Navigator.of(context);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_consentKey);
-    navigator.pop(const CheckInPhoto.refused());
-  }
+  void _refuse() => Navigator.of(context).pop(const CheckInPhoto.refused());
 
   Future<void> _openCamera() async {
     if (_opening) return;
@@ -160,8 +128,9 @@ class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
         raw = await file.readAsBytes();
       } finally {
         // Plugin để file ảnh gốc trong bộ nhớ tạm của app.
-        if (!kIsWeb)
+        if (!kIsWeb) {
           unawaited(File(file.path).delete().then((_) {}, onError: (_) {}));
+        }
       }
       final image = await shrinkPhoto(raw);
       if (!mounted) return;
@@ -185,26 +154,6 @@ class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
         body: SafeArea(
           child: switch (_step) {
             _Step.loading => const Center(child: CircularProgressIndicator()),
-            _Step.consent => _message(
-                icon: Icons.face_rounded,
-                title: context.tr('Cho phép chụp mặt bạn khi check-in?'),
-                lines: [
-                  context.tr(
-                      'Mỗi lần check-in, app chụp một ảnh khuôn mặt và gửi kèm vị trí để quản lý xác nhận đúng người.'),
-                  context.tr('Chỉ bạn và quản lý xem được ảnh.'),
-                  context.tr(
-                      'App không tự nhận diện khuôn mặt và không dùng ảnh vào việc khác.'),
-                  context.tr(
-                      'Sau {days} ngày không ai xem được ảnh nữa, app xoá ảnh ở lần mở kế tiếp.',
-                      {'days': photoRetention.inDays}),
-                  context.tr(
-                      'Không đồng ý vẫn check-in được, quản lý sẽ thấy là không có ảnh.'),
-                ],
-                action: context.tr('Đồng ý và mở camera'),
-                onAction: _agree,
-                skip: context.tr('Không chụp, vẫn check-in'),
-                onSkip: _refuse,
-              ),
             _Step.failed => _message(
                 icon: Icons.no_photography_rounded,
                 title: context.tr(_permissionDenied
@@ -227,7 +176,9 @@ class _CheckInPhotoScreenState extends State<CheckInPhotoScreen>
               ),
             _Step.camera => _picture(
                 child: CameraPreview(_camera!),
-                hint: context.tr('Nhìn thẳng vào camera, đủ sáng'),
+                hint: context.tr(
+                    'Chỉ bạn và quản lý xem được ảnh, trong {days} ngày.',
+                    {'days': photoRetention.inDays}),
                 action: context.tr('Chụp'),
                 icon: Icons.camera_alt_rounded,
                 loading: _shooting,

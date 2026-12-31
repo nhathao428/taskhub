@@ -180,7 +180,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         return;
       }
       scaffold.clearSnackBars(); // đừng che nút ở màn chụp
-      photo = await CheckInPhotoScreen.open(context, dataSource.myEmployeeId);
+      photo = await CheckInPhotoScreen.open(context);
       if (photo == null || !mounted) return;
     }
 

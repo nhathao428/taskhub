@@ -88,6 +88,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).at(0), 'Dự án mới');
       await tester.enterText(find.byType(TextFormField).at(2), '2026-12-30');
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.widgetWithText(ActionChip, 'Nhóm A'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ActionChip, 'Nhóm A'));

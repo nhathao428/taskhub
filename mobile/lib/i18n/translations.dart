@@ -186,18 +186,8 @@ const Map<String, String> en = {
 
   // --- Check-in photo ---
   'Chụp mặt khi check-in': 'Check-in face photo',
-  'Cho phép chụp mặt bạn khi check-in?':
-      'Allow a photo of your face at check-in?',
-  'Mỗi lần check-in, app chụp một ảnh khuôn mặt và gửi kèm vị trí để quản lý xác nhận đúng người.':
-      'At each check-in the app takes one photo of your face and sends it with your location so a manager can confirm it is you.',
-  'Chỉ bạn và quản lý xem được ảnh.': 'Only you and managers can see the photo.',
-  'App không tự nhận diện khuôn mặt và không dùng ảnh vào việc khác.':
-      'The app does not run face recognition or use the photo for anything else.',
-  'Sau {days} ngày không ai xem được ảnh nữa, app xoá ảnh ở lần mở kế tiếp.':
-      'After {days} days nobody can view the photo, and the app deletes it the next time it is opened.',
-  'Không đồng ý vẫn check-in được, quản lý sẽ thấy là không có ảnh.':
-      'You can still check in without agreeing; managers will see there is no photo.',
-  'Đồng ý và mở camera': 'Agree and open camera',
+  'Chỉ bạn và quản lý xem được ảnh, trong {days} ngày.':
+      'Only you and managers can see the photo, for {days} days.',
   'Không chụp, vẫn check-in': 'Check in without a photo',
   'App chưa được dùng camera': 'Camera permission is off',
   'Không mở được camera trước': 'Could not open the front camera',
@@ -208,7 +198,6 @@ const Map<String, String> en = {
   'Vẫn check-in được khi không có ảnh, quản lý sẽ xem và duyệt.':
       'You can still check in without a photo; a manager will review it.',
   'Check-in không có ảnh': 'Check in without a photo',
-  'Nhìn thẳng vào camera, đủ sáng': 'Look at the camera in good light',
   'Chụp': 'Take photo',
   'Ảnh gửi rồi thì không đổi được': 'The photo cannot be changed once sent',
   'Dùng ảnh này': 'Use this photo',
