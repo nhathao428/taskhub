@@ -4,6 +4,10 @@ class Task {
   final String? description;
   final String? dueDate;
   final String status;
+
+  /// Trạng thái nhân viên xin đổi, đang chờ quản lý duyệt. null là không có yêu
+  /// cầu nào. Chỉ chế độ Firebase dùng; chế độ REST luôn null.
+  final String? pendingStatus;
   final int? projectId;
   final String? projectName;
   final int? assignedToId;
@@ -15,6 +19,7 @@ class Task {
     this.description,
     this.dueDate,
     required this.status,
+    this.pendingStatus,
     this.projectId,
     this.projectName,
     this.assignedToId,
@@ -30,6 +35,7 @@ class Task {
       description: json['description'] as String?,
       dueDate: json['dueDate'] as String?,
       status: json['status'] as String? ?? 'pending',
+      pendingStatus: json['pendingStatus'] as String?,
       projectId: project?['projectId'] as int?,
       projectName: project?['name'] as String?,
       assignedToId: assignedTo?['employeeId'] as int?,
@@ -45,6 +51,7 @@ class Task {
       if (description != null) 'description': description,
       if (dueDate != null) 'dueDate': dueDate,
       'status': status,
+      if (pendingStatus != null) 'pendingStatus': pendingStatus,
       if (projectId != null) 'projectId': projectId,
       if (assignedToId != null) 'assignedToId': assignedToId,
     };

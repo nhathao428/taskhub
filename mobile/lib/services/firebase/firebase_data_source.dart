@@ -62,6 +62,9 @@ class FirebaseDataSource implements DataSource {
   int? get myEmployeeId => _profile?['employeeId'] as int?;
 
   @override
+  bool get asksTaskStatusApproval => true;
+
+  @override
   bool get asksCheckInPhoto => true;
 
   @override
@@ -235,6 +238,7 @@ class FirebaseDataSource implements DataSource {
           'dueDate': _optionalDate(body['dueDate'] as String?),
           'status': body['status'] ?? 'pending',
           'completedAt': null,
+          'pendingStatus': null,
           ...await _projectFields(body['projectId'] as int?),
           ...await _assigneeFields(body['assignedToId'] as int?),
         }));
@@ -258,14 +262,36 @@ class FirebaseDataSource implements DataSource {
         return _task(await ref.get());
       });
 
+  /// Nhân viên không ghi được `status` (luật Firestore chặn), chỉ ghi được
+  /// `pendingStatus`: công việc đứng nguyên trạng thái cũ cho tới khi quản lý
+  /// duyệt.
   @override
   Future<Task> updateMyTaskStatus(int taskId, String status) =>
-      updateTask(taskId, {'status': status});
+      _guard(() async {
+        final ref = _tasks.doc('$taskId');
+        await _write(ref.update({'pendingStatus': status}));
+        return _task(await ref.get());
+      });
 
+  @override
+  Future<Task> reviewTaskStatus(int taskId, {required bool approve}) =>
+      _guard(() async {
+        final ref = _tasks.doc('$taskId');
+        final wanted = _task(await ref.get()).pendingStatus;
+        // Người khác vừa xử lý xong yêu cầu này: không ghi đè gì thêm.
+        if (wanted == null) return _task(await ref.get());
+        await _write(ref.update(
+            approve ? _statusFields(wanted) : {'pendingStatus': null}));
+        return _task(await ref.get());
+      });
+
+  /// Mọi lần đổi trạng thái thật đều xoá yêu cầu đang chờ: tránh để lại một yêu
+  /// cầu cũ không còn đúng sau khi quản lý tự đổi trạng thái.
   static _Json _statusFields(String status) => {
         'status': status,
         'completedAt':
             status == 'completed' ? FieldValue.serverTimestamp() : null,
+        'pendingStatus': null,
       };
 
   /// Firestore không có JOIN, nên tên dự án và tên người nhận được chép sẵn vào
@@ -526,6 +552,7 @@ class FirebaseDataSource implements DataSource {
       description: d['description'] as String?,
       dueDate: d['dueDate'] as String?,
       status: d['status'] as String? ?? 'pending',
+      pendingStatus: d['pendingStatus'] as String?,
       projectId: d['projectId'] as int?,
       projectName: d['projectName'] as String?,
       assignedToId: d['assignedToId'] as int?,

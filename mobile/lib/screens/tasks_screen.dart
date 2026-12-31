@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/assignee_chip.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/responsive.dart';
+import '../widgets/review_buttons.dart';
 import '../widgets/status_badge.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -33,6 +34,9 @@ class TasksScreen extends StatefulWidget {
 }
 
 class _TasksScreenState extends State<TasksScreen> {
+  /// Các công việc đang gửi lệnh duyệt, để khoá nút trong lúc chờ.
+  final _reviewing = <int>{};
+
   Future<void> _load() => widget.mine
       ? context.read<DataProvider>().fetchMyTasks()
       : context.read<DataProvider>().fetchTasks();
@@ -48,8 +52,17 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   List<Task> _filteredTasks(List<Task> tasks) {
-    if (widget.filter == 'all') return tasks;
-    return tasks.where((t) => t.status == widget.filter).toList();
+    final list = widget.filter == 'all'
+        ? [...tasks]
+        : tasks.where((t) => t.status == widget.filter).toList();
+    // Việc đang chờ duyệt lên đầu: quản lý thấy ngay việc cần xử lý, không phải
+    // cuộn tìm trong danh sách dài.
+    list.sort((a, b) {
+      final wa = a.pendingStatus == null ? 1 : 0;
+      final wb = b.pendingStatus == null ? 1 : 0;
+      return wa.compareTo(wb);
+    });
+    return list;
   }
 
   void _showAddDialog() {
@@ -127,6 +140,9 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
+  /// Nhân viên chỉ xin đổi trạng thái, quản lý duyệt mới có hiệu lực.
+  bool get _needsApproval => widget.mine && dataSource.asksTaskStatusApproval;
+
   Future<void> _changeStatus(Task task) async {
     final dataProvider = context.read<DataProvider>();
     const statuses = ['pending', 'in_progress', 'completed'];
@@ -142,15 +158,24 @@ class _TasksScreenState extends State<TasksScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.trOnce('Cập nhật trạng thái'),
+          Text(
+              context.trOnce(
+                  _needsApproval ? 'Xin đổi trạng thái' : 'Cập nhật trạng thái'),
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.slate900,
               )),
+          if (_needsApproval) ...[
+            const SizedBox(height: 4),
+            Text(context.trOnce('Quản lý duyệt xong thì trạng thái mới đổi'),
+                style: const TextStyle(
+                    fontSize: 12.5, color: AppTheme.slate500, height: 1.35)),
+          ],
           const SizedBox(height: 12),
           ...statuses.map((s) {
             final isCurrent = task.status == s;
+            final isWanted = task.pendingStatus == s;
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: ListTile(
@@ -171,6 +196,13 @@ class _TasksScreenState extends State<TasksScreen> {
                       fontWeight: FontWeight.w600,
                       color: isCurrent ? AppTheme.brand700 : AppTheme.slate900,
                     )),
+                trailing: isWanted
+                    ? Text(context.trOnce('Đang chờ duyệt'),
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.amber500))
+                    : null,
                 onTap: () => Navigator.pop(ctx, s),
               ),
             );
@@ -184,9 +216,28 @@ class _TasksScreenState extends State<TasksScreen> {
         ? await dataProvider.updateMyTaskStatus(task.taskId, selected)
         : await dataProvider.updateTask(task.taskId, {'status': selected});
     if (!mounted) return;
+    final done = _needsApproval
+        ? context.trOnce('Đã gửi yêu cầu, chờ quản lý duyệt')
+        : context.trOnce('Đã cập nhật trạng thái');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(success
-          ? context.trOnce('Đã cập nhật trạng thái')
+          ? done
+          : (dataProvider.tasksError ?? context.trOnce('Cập nhật thất bại'))),
+      backgroundColor: success ? AppTheme.emerald500 : AppTheme.rose500,
+    ));
+  }
+
+  /// Quản lý bấm Duyệt / Từ chối ngay trên thẻ công việc.
+  Future<void> _reviewStatus(Task task, bool approve) async {
+    final dataProvider = context.read<DataProvider>();
+    setState(() => _reviewing.add(task.taskId));
+    final success =
+        await dataProvider.reviewTaskStatus(task.taskId, approve: approve);
+    if (!mounted) return;
+    setState(() => _reviewing.remove(task.taskId));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(success
+          ? context.trOnce(approve ? 'Đã duyệt' : 'Đã từ chối')
           : (dataProvider.tasksError ?? context.trOnce('Cập nhật thất bại'))),
       backgroundColor: success ? AppTheme.emerald500 : AppTheme.rose500,
     ));
@@ -287,6 +338,11 @@ class _TasksScreenState extends State<TasksScreen> {
                             _TaskCard(
                               task: task,
                               onChangeStatus: () => _changeStatus(task),
+                              // Chỉ quản lý mới duyệt được yêu cầu của người khác.
+                              onReview: widget.mine || !dataSource.canManageTeam
+                                  ? null
+                                  : (approve) => _reviewStatus(task, approve),
+                              reviewing: _reviewing.contains(task.taskId),
                             ),
                         ],
                       ),
@@ -387,7 +443,22 @@ class _TaskCard extends StatelessWidget {
   final Task task;
   final VoidCallback onChangeStatus;
 
-  const _TaskCard({required this.task, required this.onChangeStatus});
+  /// null: người xem không có quyền duyệt yêu cầu của công việc này.
+  final ValueChanged<bool>? onReview;
+  final bool reviewing;
+
+  const _TaskCard({
+    required this.task,
+    required this.onChangeStatus,
+    this.onReview,
+    this.reviewing = false,
+  });
+
+  static const _statusLabels = {
+    'pending': 'Chờ xử lý',
+    'in_progress': 'Đang làm',
+    'completed': 'Hoàn thành',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -458,6 +529,14 @@ class _TaskCard extends StatelessWidget {
                           bg: AppTheme.slate100,
                         ),
                       if (dataSource.canManageTeam) AssigneeChip(task: task),
+                      if (task.pendingStatus != null)
+                        _ChipPill(
+                          icon: Icons.hourglass_top_rounded,
+                          text:
+                              '${context.tr('Chờ duyệt')}: ${context.tr(_statusLabels[task.pendingStatus] ?? task.pendingStatus!)}',
+                          color: AppTheme.amber500,
+                          bg: AppTheme.amber100,
+                        ),
                     ],
                   ),
                 ),
@@ -476,6 +555,17 @@ class _TaskCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (task.pendingStatus != null && onReview != null) ...[
+              const Divider(height: 20, color: AppTheme.slate200),
+              Text(
+                '${task.assignedToName ?? context.tr('Nhân viên')} ${context.tr('xin chuyển sang')} '
+                '${context.tr(_statusLabels[task.pendingStatus] ?? task.pendingStatus!)}',
+                style: const TextStyle(
+                    fontSize: 12.5, color: AppTheme.slate500, height: 1.35),
+              ),
+              const SizedBox(height: 8),
+              ReviewButtons(onReview: reviewing ? null : onReview),
+            ],
           ],
         ),
       ),

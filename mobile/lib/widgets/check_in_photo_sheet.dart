@@ -6,6 +6,7 @@ import '../i18n/language_provider.dart';
 import '../models/attendance.dart';
 import '../services/data_source.dart';
 import '../theme/app_theme.dart';
+import 'review_buttons.dart';
 
 /// Một dòng về vị trí và ảnh của lượt check-in, để quản lý biết đang duyệt gì.
 /// Lượt cũ và chế độ REST không có các thông tin này thì chỉ còn khoảng cách.
@@ -120,49 +121,6 @@ class _PhotoSheetState extends State<_PhotoSheet> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class ReviewButtons extends StatelessWidget {
-  /// null: đang gửi, khoá nút.
-  final ValueChanged<bool>? onReview;
-
-  const ReviewButtons({super.key, required this.onReview});
-
-  @override
-  Widget build(BuildContext context) {
-    const height = Size.fromHeight(40);
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton(
-            onPressed: onReview == null ? null : () => onReview!(false),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.rose500,
-              side: const BorderSide(color: AppTheme.rose500),
-              minimumSize: height,
-              padding: EdgeInsets.zero,
-              shape: shape,
-            ),
-            child: Text(context.tr('Từ chối')),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ElevatedButton(
-            onPressed: onReview == null ? null : () => onReview!(true),
-            style: ElevatedButton.styleFrom(
-              minimumSize: height,
-              padding: EdgeInsets.zero,
-              shape: shape,
-            ),
-            child: Text(context.tr('Duyệt')),
-          ),
-        ),
-      ],
     );
   }
 }

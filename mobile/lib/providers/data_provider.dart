@@ -206,6 +206,21 @@ class DataProvider extends ChangeNotifier {
     }
   }
 
+  /// Quản lý duyệt hoặc từ chối yêu cầu đổi trạng thái của nhân viên.
+  Future<bool> reviewTaskStatus(int taskId, {required bool approve}) async {
+    try {
+      final updated =
+          await dataSource.reviewTaskStatus(taskId, approve: approve);
+      _tasks = _tasks.map((t) => t.taskId == taskId ? updated : t).toList();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _tasksError = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Manager-level full task update.
   Future<bool> updateTask(int taskId, Map<String, dynamic> body) async {
     try {

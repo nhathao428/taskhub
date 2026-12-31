@@ -128,23 +128,28 @@ service cloud.firestore {
       function validTask() {
         let d = request.resource.data;
         return d.keys().hasOnly(['title', 'description', 'requiredSkills', 'dueDate',
-                                 'status', 'completedAt', 'projectId', 'projectName',
-                                 'assignedToId', 'assignedToUid', 'assignedToName'])
+                                 'status', 'completedAt', 'pendingStatus', 'projectId',
+                                 'projectName', 'assignedToId', 'assignedToUid',
+                                 'assignedToName'])
           && text(d.title, 100)
           && optionalText(d.description, 5000)
           && optionalText(d.requiredSkills, 2000)
           && (d.dueDate == null || isDate(d.dueDate))
-          && validStatus(d.status);
+          && validStatus(d.status)
+          && (d.pendingStatus == null || validStatus(d.pendingStatus));
       }
 
+      // Quản lý đổi thẳng status, và duyệt/từ chối yêu cầu bằng cách xoá
+      // pendingStatus.
       allow create, update: if isManager() && validTask();
 
+      // Nhân viên KHÔNG tự đổi được trạng thái: chỉ ghi được pendingStatus, tức
+      // là xin đổi. Phải có quản lý duyệt thì status mới thay đổi.
       allow update: if signedIn()
         && resource.data.assignedToUid == request.auth.uid
-        && changedOnly(['status', 'completedAt'])
-        && validStatus(request.resource.data.status)
-        && request.resource.data.completedAt
-             == (request.resource.data.status == 'completed' ? request.time : null);
+        && changedOnly(['pendingStatus'])
+        && validStatus(request.resource.data.pendingStatus)
+        && request.resource.data.pendingStatus != resource.data.status;
     }
 
     match /officeLocations/{id} {

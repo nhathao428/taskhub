@@ -31,6 +31,10 @@ abstract class DataSource {
   bool get canManageTeam;
   int? get myEmployeeId;
 
+  /// Nhân viên đổi trạng thái công việc là GỬI YÊU CẦU, quản lý duyệt mới có
+  /// hiệu lực. Chế độ REST chưa có: backend đổi thẳng trạng thái.
+  bool get asksTaskStatusApproval;
+
   /// Check-in phải qua bước chụp mặt. Chế độ REST không có: backend nhận ảnh là
   /// chạy so khớp tự động, và quản lý xem ảnh trên web.
   bool get asksCheckInPhoto;
@@ -62,7 +66,14 @@ abstract class DataSource {
   Future<Project> createProject(Map<String, dynamic> body);
   Future<Task> createTask(Map<String, dynamic> body);
   Future<Task> updateTask(int taskId, Map<String, dynamic> body);
+
+  /// Nhân viên xin đổi trạng thái công việc của mình. Khi
+  /// [asksTaskStatusApproval] bật, đây chỉ là yêu cầu chờ duyệt.
   Future<Task> updateMyTaskStatus(int taskId, String status);
+
+  /// Quản lý duyệt (hoặc từ chối) yêu cầu đổi trạng thái của nhân viên.
+  Future<Task> reviewTaskStatus(int taskId, {required bool approve});
+
   Future<Attendance> checkInSelf(
       {double? latitude,
       double? longitude,

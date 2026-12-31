@@ -87,6 +87,12 @@ const Map<String, String> en = {
   'Đã tạo công việc "{title}"': 'Created task "{title}"',
   'Tạo công việc thất bại': 'Failed to create task',
   'Cập nhật trạng thái': 'Update status',
+  'Xin đổi trạng thái': 'Request status change',
+  'Quản lý duyệt xong thì trạng thái mới đổi':
+      'The status only changes once a manager approves',
+  'Đang chờ duyệt': 'Awaiting approval',
+  'Đã gửi yêu cầu, chờ quản lý duyệt': 'Request sent, waiting for approval',
+  'xin chuyển sang': 'requests to move it to',
   'Đã cập nhật trạng thái': 'Status updated',
   'Cập nhật thất bại': 'Update failed',
   'Tất cả': 'All',

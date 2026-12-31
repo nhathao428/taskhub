@@ -43,6 +43,9 @@ class RestDataSource implements DataSource {
   int? get myEmployeeId => null;
 
   @override
+  bool get asksTaskStatusApproval => false;
+
+  @override
   bool get asksCheckInPhoto => false;
 
   @override
@@ -132,6 +135,10 @@ class RestDataSource implements DataSource {
   @override
   Future<Task> updateMyTaskStatus(int taskId, String status) =>
       ApiService.updateMyTaskStatus(taskId, status);
+
+  @override
+  Future<Task> reviewTaskStatus(int taskId, {required bool approve}) =>
+      throw UnsupportedError('Chế độ REST đổi trạng thái không cần duyệt');
 
   @override
   Future<Attendance> checkInSelf(
